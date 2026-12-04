@@ -1,0 +1,38 @@
+#!/usr/sbin/nft -f
+# Hardened Server Platform (HSP) — Default-Deny nftables Policy
+# Role B: hsp-db (Private PostgreSQL Database Tier)
+# Exposure: PostgreSQL 5432 from App/GW private VLAN ONLY; SSH from Mgmt Net ONLY
+
+flush ruleset
+
+define MGMT_NET = { 10.20.0.0/24, 192.168.56.0/24, 192.168.100.0/24 }
+define APP_PRIVATE_NET = { 10.10.0.0/24, 10.30.0.0/24 }
+
+table inet hsp_filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        iifname "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        ip protocol icmp icmp type { echo-request, destination-unreachable } limit rate 5/second accept
+
+        # PostgreSQL strictly from Private App/Gateway Tier
+        ip saddr $APP_PRIVATE_NET tcp dport 5432 ct state new accept
+
+        # SSH strictly from Management Network
+        ip saddr $MGMT_NET tcp dport 22 ct state new limit rate 10/minute accept
+
+        limit rate 5/minute log prefix "HSP_DB_DROP_IN: " flags all
+        drop
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}

@@ -1,0 +1,62 @@
+#cloud-config
+# Hardened Server Platform (HSP) — Unattended Ubuntu Server 24.04 LTS Autoinstall
+# VM Role: hsp-mgmt (Role C: Management Bastion, hsp-collect, hsp-ai-bridge, Encrypted Backup Target)
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: UTC
+  refresh-installer:
+    update: false
+  identity:
+    hostname: hsp-mgmt
+    username: hspadmin
+    password: "$6$hsp2026salt$n/Hgcikoe2bCX0Duj5BqMW84f1f1HaEYIh2cyYrVqoj9C8d/kUGAF5rWUZYmDaQvqXwXArce.aoMuumk1qnsE0"
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHSPReplaceWithYourRealAdminPublicKeyBeforeBoot hspadmin@workstation"
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+  packages:
+    - open-vm-tools
+    - apparmor
+    - apparmor-utils
+    - nftables
+    - auditd
+    - audispd-plugins
+    - aide
+    - rsyslog
+    - rsyslog-gnutls
+    - build-essential
+    - gcc
+    - make
+    - libssl-dev
+    - libcurl4-openssl-dev
+    - openssl
+    - mokutil
+    - gnupg
+    - python3
+    - ansible
+    - curl
+    - restic
+  updates: security
+  late-commands:
+    - mkdir -p /target/opt/hsp /target/etc/hsp /target/var/log/hsp /target/var/lib/hsp/evidence /target/var/backups/hsp
+    - echo "mgmt" > /target/etc/hsp/role
+    - |
+      CIDATA_DEV=$(blkid -L CIDATA || true)
+      if [ -n "$CIDATA_DEV" ]; then
+        mkdir -p /mnt/cidata
+        mount -o ro "$CIDATA_DEV" /mnt/cidata || true
+        if [ -d /mnt/cidata/hsp ]; then
+          cp -a /mnt/cidata/hsp/. /target/opt/hsp/
+        fi
+        umount /mnt/cidata || true
+      fi
+    - curtin in-target --target=/target -- /bin/bash -c 'if [ -x /opt/hsp/scripts/install-hsp.sh ]; then /opt/hsp/scripts/install-hsp.sh --role mgmt --non-interactive; fi'
+  shutdown: reboot

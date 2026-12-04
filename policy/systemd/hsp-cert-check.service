@@ -1,0 +1,9 @@
+[Unit]
+Description=HSP Daily TLS Certificate Expiry Verification
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hsp/profiles/roles/role-gw/check-cert-expiry.sh /etc/hsp/tls/hsp-gw.crt 30
+User=root
+ProtectSystem=strict
+PrivateTmp=yes

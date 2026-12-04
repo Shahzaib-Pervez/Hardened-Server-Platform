@@ -1,0 +1,13 @@
+# Hardened Server Platform (HSP) — Logged Least-Privilege Sudo Policy
+# Installed to: /etc/sudoers.d/99-hsp-sudo (mode 0440, validated via visudo -cf)
+# Compatible with both classic sudo (Ubuntu 24.04) and sudo-rs (Ubuntu 26.04);
+# all sudo commands are logged to authpriv syslog and forwarded off-host via TLS rsyslog.
+
+Defaults use_pty
+Defaults passwd_tries=3
+Defaults timestamp_timeout=5
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# Named administrators in hspadmins group (never shared root password over SSH)
+%hspadmins ALL=(ALL:ALL) ALL

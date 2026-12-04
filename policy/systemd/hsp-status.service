@@ -1,0 +1,26 @@
+[Unit]
+Description=Hardened Server Platform (HSP) Local Read-Only Status & Evidence Viewer
+After=network-online.target
+
+[Service]
+Type=simple
+User=hspstatus
+Group=hspstatus
+ExecStart=/usr/bin/python3 /opt/hsp/management/status-ui/hsp_status_server.py --bind 127.0.0.1 --port 8443
+Restart=on-failure
+RestartSec=5
+
+# Strictly read-only — never a second configuration source
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/var/lib/hsp /var/log/hsp /etc/hsp
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

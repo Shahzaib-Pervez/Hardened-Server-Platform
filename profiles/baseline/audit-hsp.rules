@@ -1,0 +1,46 @@
+# Hardened Server Platform (HSP) — auditd Security Baseline Rules
+# Installed to: /etc/audit/rules.d/99-hsp.rules
+
+# Delete previous rules
+-D
+
+# Buffer size to prevent event loss under burst load
+-b 8192
+-f 1
+
+# 1. Identity & Authentication Files
+-w /etc/passwd -p wa -k hsp_identity
+-w /etc/shadow -p wa -k hsp_identity
+-w /etc/group -p wa -k hsp_identity
+-w /etc/gshadow -p wa -k hsp_identity
+-w /etc/security/opasswd -p wa -k hsp_identity
+
+# 2. Privilege Escalation & Sudoers
+-w /etc/sudoers -p wa -k hsp_sudoers
+-w /etc/sudoers.d/ -p wa -k hsp_sudoers
+-w /var/log/sudo.log -p wa -k hsp_sudo_log
+
+# 3. SSH & Remote Access Configuration
+-w /etc/ssh/sshd_config -p wa -k hsp_ssh_config
+-w /etc/ssh/sshd_config.d/ -p wa -k hsp_ssh_config
+
+# 4. Mandatory Access Control (AppArmor) & Firewall (nftables)
+-w /etc/apparmor/ -p wa -k hsp_mac_policy
+-w /etc/apparmor.d/ -p wa -k hsp_mac_policy
+-w /etc/nftables.conf -p wa -k hsp_firewall
+
+# 5. Kernel Modules & Time Changes
+-w /sbin/insmod -p x -k hsp_modules
+-w /sbin/rmmod -p x -k hsp_modules
+-w /sbin/modprobe -p x -k hsp_modules
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k hsp_time_change
+
+# 6. HSP Binaries & Evidence Store
+-w /usr/local/bin/hsp-ctl -p wa -k hsp_binaries
+-w /usr/local/bin/hsp-watch -p wa -k hsp_binaries
+-w /usr/local/bin/hsp-collect -p wa -k hsp_binaries
+-w /usr/local/bin/hsp-ai-bridge -p wa -k hsp_binaries
+-w /etc/hsp/ -p wa -k hsp_config
+
+# 7. Make audit configuration immutable until reboot (enable in locked prod after testing)
+# -e 2

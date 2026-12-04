@@ -1,0 +1,35 @@
+[Unit]
+Description=Hardened Server Platform (HSP) Real-Time File Integrity Daemon (C11/inotify/epoll)
+Documentation=file:///opt/hsp/docs/admin/ADMIN_AND_ACCESS_GUIDE.md
+After=network-online.target syslog.target apparmor.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/hsp/hsp-watch.env
+ExecStart=/usr/local/bin/hsp-watch --user hspwatch --log /var/log/hsp/hsp-watch.jsonl $HSP_WATCH_EXTRA_ARGS
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+
+# Strict systemd sandboxing (lowers systemd-analyze security exposure score)
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/log/hsp
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_DAC_READ_SEARCH
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

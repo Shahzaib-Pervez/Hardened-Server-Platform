@@ -1,0 +1,50 @@
+# Hardened Server Platform (HSP) — AppArmor Enforcing Profile for hsp-watch
+# Installed to: /etc/apparmor.d/usr.local.bin.hsp-watch
+
+abi <abi/3.0>,
+include <tunables/global>
+
+profile /usr/local/bin/hsp-watch flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  capability setgid,
+  capability setuid,
+  capability dac_read_search,
+
+  network inet stream,
+  network unix dgram,
+  network unix stream,
+
+  /usr/local/bin/hsp-watch mr,
+
+  # Read-only watch access to monitored security directories & files
+  /etc/passwd r,
+  /etc/shadow r,
+  /etc/group r,
+  /etc/sudoers r,
+  /etc/sudoers.d/ r,
+  /etc/sudoers.d/** r,
+  /etc/ssh/sshd_config r,
+  /etc/ssh/sshd_config.d/ r,
+  /etc/ssh/sshd_config.d/** r,
+  /etc/nftables.conf r,
+  /etc/apparmor.d/ r,
+  /etc/apparmor.d/** r,
+  /etc/nginx/ r,
+  /etc/nginx/** r,
+  /etc/audit/rules.d/ r,
+  /etc/audit/rules.d/** r,
+
+  # Append-only alert log, test watch probe & syslog socket
+  /var/log/hsp/ rw,
+  /var/log/hsp/*.jsonl rwk,
+  /tmp/hsp-watch-test.* r,
+  /dev/log w,
+  /run/systemd/journal/dev-log w,
+
+  # Explicitly deny write to /etc or execution of shells
+  deny /etc/** w,
+  deny /bin/sh x,
+  deny /bin/bash x,
+}

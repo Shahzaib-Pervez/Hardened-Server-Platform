@@ -1,0 +1,31 @@
+[Unit]
+Description=Hardened Server Platform (HSP) Evidence Collector & PII Redactor (C11/OpenSSL)
+After=network-online.target apparmor.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/hsp/hsp-collect.env
+ExecStart=/usr/local/bin/hsp-collect --listen 0.0.0.0:9443 --store /var/lib/hsp/evidence --user hspcollect
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/hsp/evidence
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

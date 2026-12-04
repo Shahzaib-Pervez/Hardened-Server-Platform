@@ -1,0 +1,25 @@
+# Build output
+build/bin/
+build/tests/
+build/dist/
+
+# Generated VMware lab (recreate with vmware/setup-vmware-lab.ps1)
+vmware/vms/
+vmware/seed-isos/
+vmware/iso/
+vmware/ova/
+*.vmdk
+*.iso
+*.ova
+*.lck/
+
+# Python / OS noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Never commit secrets
+*.key
+*.pem
+backup-passphrase.key

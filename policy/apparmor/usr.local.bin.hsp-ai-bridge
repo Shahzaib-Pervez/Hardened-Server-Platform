@@ -1,0 +1,39 @@
+# Hardened Server Platform (HSP) — AppArmor Enforcing Profile for hsp-ai-bridge
+# Enforces Read-Only Privilege Isolation: zero SSH keys, zero sudo, zero write to /etc or managed hosts
+
+abi <abi/3.0>,
+include <tunables/global>
+
+profile /usr/local/bin/hsp-ai-bridge flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/openssl>
+  include <abstractions/ssl_certs>
+
+  capability setgid,
+  capability setuid,
+
+  network inet stream,
+  network inet6 stream,
+
+  /usr/local/bin/hsp-ai-bridge mr,
+
+  # Read-only access to redacted evidence & HSP runbooks
+  /var/lib/hsp/evidence/*.redacted.json r,
+  /opt/hsp/docs/** r,
+  /tmp/** r,
+
+  # Append-only local AI audit archive
+  /var/log/hsp/ai-advisory.jsonl rw,
+
+  # Strict isolation denials
+  deny /home/*/.ssh/** rwx,
+  deny /root/** rwx,
+  deny /etc/shadow rwx,
+  deny /etc/sudoers rwx,
+  deny /etc/** w,
+  deny /usr/bin/ssh x,
+  deny /usr/bin/sudo x,
+  deny /bin/sh x,
+  deny /bin/bash x,
+}

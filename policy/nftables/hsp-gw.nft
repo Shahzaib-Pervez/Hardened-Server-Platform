@@ -1,0 +1,43 @@
+#!/usr/sbin/nft -f
+# Hardened Server Platform (HSP) — Default-Deny nftables Policy
+# Role A: hsp-gw (Web Application Gateway)
+# Network Segmentation:
+#   - App Network (untrusted ingress): TCP 80/443 only
+#   - Mgmt Network (10.20.0.0/24 or local admin subnet): SSH TCP 22 only
+
+flush ruleset
+
+define MGMT_NET = { 10.20.0.0/24, 192.168.56.0/24, 192.168.100.0/24 }
+
+table inet hsp_filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        # Loopback & established connections
+        iifname "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        # ICMP rate-limited diagnostics
+        ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded } limit rate 5/second accept
+        ip6 nexthdr icmpv6 icmpv6 type { echo-request, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } limit rate 5/second accept
+
+        # Role A public web ingress (Nginx HTTP->HTTPS redirect & TLS 1.2/1.3)
+        tcp dport { 80, 443 } ct state new accept
+
+        # Management SSH strictly restricted to Management Network
+        ip saddr $MGMT_NET tcp dport 22 ct state new limit rate 10/minute accept
+
+        # Log and drop all other unsolicited inbound flows
+        limit rate 5/minute log prefix "HSP_GW_DROP_IN: " flags all
+        drop
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}

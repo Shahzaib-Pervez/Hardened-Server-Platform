@@ -1,0 +1,64 @@
+#cloud-config
+# Hardened Server Platform (HSP) — Unattended Ubuntu Server 24.04 LTS Autoinstall
+# VM Role: hsp-gw (Role A: Hardened Nginx TLS Web Gateway)
+# Topology: ens33/eth0 = VMnet-App (Ingress 80/443), ens34/eth1 = VMnet-Mgmt (SSH 22 only)
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: UTC
+  refresh-installer:
+    update: false
+  identity:
+    hostname: hsp-gw
+    username: hspadmin
+    # Lab bootstrap console password: "ChangeMe-HSP-2026!" (SHA-512 crypt)
+    # NOTE: SSH PasswordAuthentication is DISABLED by HSP baseline; replace with your own hash & SSH key before production.
+    password: "$6$hsp2026salt$n/Hgcikoe2bCX0Duj5BqMW84f1f1HaEYIh2cyYrVqoj9C8d/kUGAF5rWUZYmDaQvqXwXArce.aoMuumk1qnsE0"
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHSPReplaceWithYourRealAdminPublicKeyBeforeBoot hspadmin@hsp-mgmt"
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+  packages:
+    - open-vm-tools
+    - apparmor
+    - apparmor-utils
+    - nftables
+    - auditd
+    - audispd-plugins
+    - aide
+    - rsyslog
+    - rsyslog-gnutls
+    - build-essential
+    - gcc
+    - make
+    - libssl-dev
+    - libcurl4-openssl-dev
+    - openssl
+    - mokutil
+    - gnupg
+    - python3
+    - curl
+    - nginx
+  updates: security
+  late-commands:
+    - mkdir -p /target/opt/hsp /target/etc/hsp /target/var/log/hsp /target/var/lib/hsp/evidence
+    - echo "gw" > /target/etc/hsp/role
+    - |
+      CIDATA_DEV=$(blkid -L CIDATA || true)
+      if [ -n "$CIDATA_DEV" ]; then
+        mkdir -p /mnt/cidata
+        mount -o ro "$CIDATA_DEV" /mnt/cidata || true
+        if [ -d /mnt/cidata/hsp ]; then
+          cp -a /mnt/cidata/hsp/. /target/opt/hsp/
+        fi
+        umount /mnt/cidata || true
+      fi
+    - curtin in-target --target=/target -- /bin/bash -c 'if [ -x /opt/hsp/scripts/install-hsp.sh ]; then /opt/hsp/scripts/install-hsp.sh --role gw --non-interactive; fi'
+  shutdown: reboot

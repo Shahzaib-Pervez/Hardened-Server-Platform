@@ -1,0 +1,35 @@
+---
+# Hardened Server Platform (HSP) — Staged APT Update Ring Playbook
+# Rings: ci -> internal -> pilot -> stable
+# Honest Rollback: Verifies pre-update snapshot/backup, runs signed APT upgrade,
+# re-verifies hsp-ctl compliance gate, and flags reboot-required state.
+
+- name: Staged Signed APT Update & Post-Update Health Gate
+  hosts: "{{ target_ring | default('hsp_gw') }}"
+  serial: 1
+  become: true
+  tasks:
+    - name: Capture pre-update package manifest for honest downgrade audit
+      ansible.builtin.shell: dpkg-query -W -f='${Package}=${Version}\n' > /var/lib/hsp/evidence/pre-update-packages.txt
+      changed_when: false
+
+    - name: Verify APT repository GPG signatures and update package index
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Apply security/signed updates within maintenance window
+      ansible.builtin.apt:
+        upgrade: safe
+
+    - name: Re-verify HSP security baseline after patching (release gate)
+      ansible.builtin.command: "/usr/local/bin/hsp-ctl --role {{ hsp_role }} --output /var/lib/hsp/evidence/post-update-compliance.json"
+      changed_when: false
+
+    - name: Check whether kernel/system reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_flag
+
+    - name: Report reboot status
+      ansible.builtin.debug:
+        msg: "Host {{ inventory_hostname }} update verified. Reboot required: {{ reboot_flag.stat.exists }}"

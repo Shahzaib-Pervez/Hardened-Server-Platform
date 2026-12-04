@@ -1,0 +1,31 @@
+#!/usr/sbin/nft -f
+# Hardened Server Platform (HSP) — Default-Deny nftables Policy
+# Isolated Builder: hsp-build (Autoinstall ISO, GCC C builds, Signed APT Repo)
+
+flush ruleset
+
+define MGMT_NET = { 10.20.0.0/24, 192.168.56.0/24, 192.168.100.0/24 }
+
+table inet hsp_filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        iifname "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        # SSH and local signed APT repo HTTP/HTTPS strictly on Management/Build VLAN
+        ip saddr $MGMT_NET tcp dport { 22, 8081 } ct state new accept
+
+        limit rate 5/minute log prefix "HSP_BUILD_DROP_IN: " flags all
+        drop
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}

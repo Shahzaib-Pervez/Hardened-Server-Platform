@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "description": "Formal, time-bound security control exception register for HSP. Exceptions never silently weaken builds and are exported in every evidence bundle.",
+  "exceptions": [
+    {
+      "control_id": "HSP-BOOT-001",
+      "host_or_role": "lab-legacy-bios-example",
+      "owner": "Platform Security Owner",
+      "approver": "Infrastructure Lead",
+      "reason": "Example entry only: non-UEFI hypervisor test instance; not active on UEFI VMware Secure Boot VMs.",
+      "compensating_control": "Isolated lab VLAN with signed APT repo and hsp-watch active.",
+      "created_utc": "2026-11-28T00:00:00Z",
+      "expires_utc": "2026-12-31T23:59:59Z",
+      "active": false
+    }
+  ]
+}

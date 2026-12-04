@@ -1,0 +1,47 @@
+# Hardened Server Platform (HSP) — AppArmor Enforcing Profile for Nginx Web Gateway (Role A)
+# Installed to: /etc/apparmor.d/usr.sbin.nginx
+# Loaded with: apparmor_parser -r -W /etc/apparmor.d/usr.sbin.nginx
+
+abi <abi/3.0>,
+include <tunables/global>
+
+profile /usr/sbin/nginx flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/openssl>
+
+  capability net_bind_service,
+  capability setgid,
+  capability setuid,
+  capability dac_override,
+  capability chown,
+  capability kill,
+
+  signal (send, receive) peer=/usr/sbin/nginx,
+  signal (receive) peer=unconfined,
+
+  network inet stream,
+  network inet6 stream,
+
+  /usr/sbin/nginx mr,
+  /usr/lib/nginx/modules/** mr,
+  /etc/nginx/** r,
+  /etc/ssl/certs/** r,
+  /etc/hsp/tls/** r,
+  /var/www/hsp-app/** r,
+  /usr/share/nginx/** r,
+
+  /var/log/nginx/** rw,
+  /run/nginx.pid rw,
+  /var/lib/nginx/** rw,
+  /tmp/** rw,
+
+  # Explicitly deny sensitive host authentication & shadow files
+  deny /etc/shadow rwx,
+  deny /etc/sudoers rwx,
+  deny /etc/sudoers.d/** rwx,
+  deny /root/** rwx,
+  deny /home/** rwx,
+  deny /bin/sh x,
+  deny /bin/bash x,
+}

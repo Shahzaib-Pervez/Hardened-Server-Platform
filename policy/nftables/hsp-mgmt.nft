@@ -1,0 +1,40 @@
+#!/usr/sbin/nft -f
+# Hardened Server Platform (HSP) — Default-Deny nftables Policy
+# Role C: hsp-mgmt (Management Bastion, Collector, Backup Target, Advisory AI)
+# Exposure: Management Network ONLY (zero public ingress)
+
+flush ruleset
+
+define MGMT_NET = { 10.20.0.0/24, 192.168.56.0/24, 192.168.100.0/24 }
+
+table inet hsp_filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        iifname "lo" accept
+        ct state invalid drop
+        ct state established,related accept
+
+        ip protocol icmp icmp type { echo-request, destination-unreachable } limit rate 5/second accept
+
+        # SSH from Management Network only
+        ip saddr $MGMT_NET tcp dport 22 ct state new limit rate 10/minute accept
+
+        # rsyslog TLS log aggregation (6514) & hsp-collect evidence ingest (9443) from managed hosts on Mgmt Net
+        ip saddr $MGMT_NET tcp dport { 6514, 9443 } ct state new accept
+
+        # Local read-only status viewer (8443) — bound to loopback / SSH tunnel or Mgmt Net
+        ip saddr $MGMT_NET tcp dport 8443 ct state new accept
+
+        limit rate 5/minute log prefix "HSP_MGMT_DROP_IN: " flags all
+        drop
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}
