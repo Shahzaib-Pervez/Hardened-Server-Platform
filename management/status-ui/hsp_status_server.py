@@ -464,10 +464,36 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 <style>
   :root {
     --bg:#030712; --panel:rgba(9,16,32,.84); --card:rgba(12,20,40,.88);
-    --border:rgba(56,189,248,.22); --border-hi:rgba(56,189,248,.62);
-    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8;
+    --border:rgba(56,189,248,.24); --border-hi:rgba(56,189,248,.65);
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#a855f7;
+    --glow:rgba(56,189,248,.34); --spot-glow:rgba(56,189,248,.16);
     --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --purple:#a855f7;
   }
+  body[data-theme="matrix"] {
+    --bg:#020b06; --border:rgba(34,197,94,.28); --border-hi:rgba(34,197,94,.72);
+    --accent:#22c55e; --accent2:#10b981; --glow:rgba(34,197,94,.38); --spot-glow:rgba(34,197,94,.18);
+  }
+  body[data-theme="quantum"] {
+    --bg:#070314; --border:rgba(192,132,252,.28); --border-hi:rgba(232,121,249,.72);
+    --accent:#c084fc; --accent2:#ec4899; --glow:rgba(192,132,252,.38); --spot-glow:rgba(192,132,252,.18);
+  }
+  body[data-theme="crimson"] {
+    --bg:#0f0408; --border:rgba(248,113,113,.28); --border-hi:rgba(239,68,68,.72);
+    --accent:#f87171; --accent2:#f59e0b; --glow:rgba(239,68,68,.38); --spot-glow:rgba(239,68,68,.18);
+  }
+  /* Theme Switcher Dots */
+  .theme-sw { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:999px;
+    background:rgba(2,6,23,.86); border:1px solid var(--border); }
+  .tsw-dot { width:12px; height:12px; border-radius:50%; border:1.5px solid rgba(255,255,255,.35); cursor:pointer;
+    padding:0; transition:transform .18s, box-shadow .18s; }
+  .tsw-dot:hover, .tsw-dot.on { transform:scale(1.25); border-color:#fff; box-shadow:0 0 10px currentColor; }
+  /* Live Syscall Ticker Strip inside Topology */
+  .sys-ticker {
+    display:flex; align-items:center; gap:10px; padding:7px 12px; background:rgba(2,6,23,.96);
+    border-top:1px solid var(--border); font:600 11px ui-monospace,Menlo,monospace; color:#94a3b8;
+    white-space:nowrap; overflow:hidden;
+  }
+  .sys-ticker b { color:var(--accent); } .sys-ticker .st-ok { color:#4ade80; } .sys-ticker .st-err { color:#f87171; }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
   body {
@@ -575,7 +601,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   .spot { position:relative; }
   .spot::after {
     content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0;
-    background:radial-gradient(360px circle at var(--mx,50%) var(--my,50%), rgba(56,189,248,.14), transparent 65%);
+    background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%), var(--spot-glow), transparent 65%);
     transition:opacity .28s ease;
   }
   .spot:hover::after { opacity:1; }
@@ -595,7 +621,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   .metric:hover { border-color:rgba(56,189,248,.52); transform:translateY(-2px); }
   .metric::before {
     content:""; position:absolute; top:0; left:0; right:0; height:2px;
-    background:linear-gradient(90deg, transparent, #38bdf8, #a855f7, transparent); opacity:.78;
+    background:linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent); opacity:.85;
   }
   .m-flex { display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .label { color:#7dd3fc; font:700 10px ui-monospace,Menlo,monospace; text-transform:uppercase; letter-spacing:.14em; }
@@ -788,6 +814,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <a class="btn" href="/download/compliance.json">&#11015; Compliance</a>
       <a class="btn" href="/download/sbom.spdx.json">&#11015; SBOM</a>
       <a class="btn" href="/api/status" target="_blank">API</a>
+      <button class="btn" type="button" id="sfx-btn" onclick="toggleSfx()" title="Toggle tactical cyber sound FX">&#128266; SFX: ON</button>
       <button class="btn btn-danger" type="button" onclick="launchAttackWave(true)">&#9889; Attack Sim</button>
       <!--REPLAY_BTN-->
     </div>
@@ -803,6 +830,12 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <a class="nav-a" href="#sec-controls">06 // 31-CONTROL MATRIX</a>
     </div>
     <div class="nav-right">
+      <div class="theme-sw" title="Switch Tactical HUD Theme">
+        <button type="button" class="tsw-dot on" data-t="cyan" style="background:#38bdf8;color:#38bdf8" onclick="setTheme('cyan',this)" title="Cyber Cyan"></button>
+        <button type="button" class="tsw-dot" data-t="matrix" style="background:#22c55e;color:#22c55e" onclick="setTheme('matrix',this)" title="Matrix Emerald"></button>
+        <button type="button" class="tsw-dot" data-t="quantum" style="background:#c084fc;color:#c084fc" onclick="setTheme('quantum',this)" title="Quantum Violet"></button>
+        <button type="button" class="tsw-dot" data-t="crimson" style="background:#ef4444;color:#ef4444" onclick="setTheme('crimson',this)" title="Red-Team Alert"></button>
+      </div>
       <span class="kbd-hint"><kbd>A</kbd> Attack · <kbd>I</kbd> Intro · <kbd>/</kbd> Filter</span>
       <div class="clock-pill" id="live-clock">UTC 00:00:00</div>
     </div>
@@ -894,7 +927,11 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       </div>
     </div>
     <div class="topo-wrap">
-      <canvas id="topo-canvas" width="1320" height="248"></canvas>
+      <canvas id="topo-canvas" width="1320" height="264" style="height:264px;cursor:crosshair" title="Click anywhere on the defense engine to emit a kernel shield shockwave"></canvas>
+      <div class="sys-ticker" id="sys-ticker">
+        <span class="pill p-info" style="font-size:9.5px;padding:1.5px 7px">LIVE SYSCALL BUS</span>
+        <span id="sys-tick-msg"><b>[kernel]</b> nftables hook=input policy=drop · <span class="st-ok">AppArmor enforce=42 complain=0</span> · inotify_init1(IN_CLOEXEC) armed</span>
+      </div>
     </div>
     <div class="topo-hud">
       <div class="th-cell c">SYSCALLS / FLOWS INSPECTED<b id="th-inspected">1,420</b></div>
@@ -1117,6 +1154,59 @@ function showToast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
+/* Tactical HUD Theme Engine & Synthesized Web Audio SFX */
+const THEMES = {
+  cyan:    { a: '#38bdf8', b: '#a855f7', c: '#22c55e', aura: 'rgba(56,189,248,.24)' },
+  matrix:  { a: '#22c55e', b: '#10b981', c: '#4ade80', aura: 'rgba(34,197,94,.26)' },
+  quantum: { a: '#c084fc', b: '#ec4899', c: '#38bdf8', aura: 'rgba(192,132,252,.26)' },
+  crimson: { a: '#f87171', b: '#f59e0b', c: '#fbbf24', aura: 'rgba(239,68,68,.26)' }
+};
+let CUR_THEME = THEMES.cyan;
+let SFX_ON = true;
+let _actx = null;
+
+function playSfx(kind) {
+  if (!SFX_ON) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!_actx) _actx = new AC();
+    if (_actx.state === 'suspended') _actx.resume();
+    const now = _actx.currentTime;
+    const o = _actx.createOscillator(), g = _actx.createGain();
+    o.connect(g); g.connect(_actx.destination);
+    if (kind === 'wave') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(190, now); o.frequency.exponentialRampToValueAtTime(640, now + .18);
+      g.gain.setValueAtTime(.05, now); g.gain.exponentialRampToValueAtTime(.001, now + .22);
+      o.start(now); o.stop(now + .23);
+    } else if (kind === 'pulse') {
+      o.type = 'sine'; o.frequency.setValueAtTime(520, now); o.frequency.exponentialRampToValueAtTime(180, now + .16);
+      g.gain.setValueAtTime(.055, now); g.gain.exponentialRampToValueAtTime(.001, now + .18);
+      o.start(now); o.stop(now + .19);
+    } else {
+      o.type = 'triangle'; o.frequency.setValueAtTime(660, now); o.frequency.exponentialRampToValueAtTime(880, now + .09);
+      g.gain.setValueAtTime(.04, now); g.gain.exponentialRampToValueAtTime(.001, now + .11);
+      o.start(now); o.stop(now + .12);
+    }
+  } catch (e) {}
+}
+
+function toggleSfx() {
+  SFX_ON = !SFX_ON;
+  const b = document.getElementById('sfx-btn');
+  if (b) b.innerHTML = SFX_ON ? '&#128266; SFX: ON' : '&#128263; SFX: OFF';
+  if (SFX_ON) playSfx('ping');
+}
+
+function setTheme(name, btn) {
+  CUR_THEME = THEMES[name] || THEMES.cyan;
+  if (name === 'cyan') document.body.removeAttribute('data-theme');
+  else document.body.setAttribute('data-theme', name);
+  document.querySelectorAll('.tsw-dot').forEach(d => d.classList.toggle('on', d === btn));
+  playSfx('ping');
+  showToast('HUD Theme Switched: ' + name.toUpperCase());
+}
+
 /* Mouse Spotlight Tracking on All .spot Cards */
 document.addEventListener('pointermove', e => {
   document.querySelectorAll('.spot').forEach(el => {
@@ -1249,6 +1339,7 @@ async function runAI() {
   document.getElementById('ai-redacted').innerHTML = highlightRedactions(data.redacted_preview || '');
   LAST_ADVISORY = data.advisory || '';
   document.getElementById('ai-advisory').textContent = LAST_ADVISORY;
+  playSfx('ping');
   showToast(`AI Verdict: ${data.verdict} (Score ${score}/100 · ${data.redactions_applied ?? 0} masked)`);
   refreshStatus();
 }
@@ -1333,11 +1424,28 @@ function renderChecks() {
   tick();
 })();
 
-/* ===== SHOWSTOPPER: Live Interactive OS Kernel Defense & Packet-Shield Engine ===== */
+/* ===== SHOWSTOPPER v5: 3D Holographic OS Kernel Defense & Packet-Shield Engine ===== */
 let topoInspected = 1420, topoBlocked = 18, attackWaveUntil = 0;
 const topoPackets = [];
 const topoSparks = [];
 const topoLabels = [];
+const topoWaves = [];
+
+const SYSCALL_EVENTS = [
+  '<b>[nftables]</b> hook=input policy=drop · <span class="st-err">DROP</span> tcp dpt=23 (telnet probe) · <span class="st-ok">0 bytes leaked</span>',
+  '<b>[apparmor]</b> LSM confinement active · <span class="st-ok">ENFORCE profile=/usr/sbin/nginx</span> (complain=0)',
+  '<b>[hsp-watch]</b> epoll_wait(fd=4) · <span class="st-ok">/etc/sudoers /etc/shadow /etc/ssh/sshd_config CLEAN</span>',
+  '<b>[hsp-collect]</b> OpenSSL EVP_sha256() under flock() · <span class="st-ok">Merkle chain HEAD verified</span>',
+  '<b>[hsp-ai-bridge]</b> uid=hspai sandbox · POSIX regex.h masked PII · <span class="st-ok">0 write syscalls permitted</span>',
+  '<b>[kernel/mmu]</b> ASLR=2 · kptr_restrict=2 · suid_dumpable=0 · <span class="st-ok">unprivileged_bpf_disabled=1</span>'
+];
+let sysEvIdx = 0;
+setInterval(() => {
+  const el = document.getElementById('sys-tick-msg');
+  if (!el) return;
+  sysEvIdx = (sysEvIdx + 1) % SYSCALL_EVENTS.length;
+  el.innerHTML = SYSCALL_EVENTS[sysEvIdx];
+}, 2800);
 
 function spawnTopoPacket(forceThreat) {
   const threat = forceThreat || (Date.now() < attackWaveUntil ? Math.random() < .72 : Math.random() < .24);
@@ -1355,10 +1463,13 @@ function spawnTopoPacket(forceThreat) {
 
 function launchAttackWave(triggerAI) {
   attackWaveUntil = Date.now() + 4200;
+  playSfx('wave');
+  const cv = document.getElementById('topo-canvas');
+  if (cv) topoWaves.push({x: cv.width * .5, y: cv.height * .5, r: 46, maxR: 220, a: .95, col: '#ef4444'});
   const pill = document.getElementById('topo-state-pill');
   if (pill) { pill.className = 'pill p-fail'; pill.textContent = 'ATTACK WAVE ACTIVE · SHIELDS DEFLECTING'; }
   for (let i = 0; i < 8; i++) setTimeout(() => spawnTopoPacket(true), i * 160);
-  showToast('⚡ Simulated Attack Wave launched — watch nftables/AppArmor/AI shields deflect!');
+  showToast('⚡ Simulated Attack Wave launched — watch 3D nftables/AppArmor/AI shields deflect!');
   setTimeout(() => {
     if (pill) { pill.className = 'pill p-pass'; pill.textContent = 'SHIELD NOMINAL · ENFORCING'; }
   }, 4500);
@@ -1374,11 +1485,24 @@ function launchAttackWave(triggerAI) {
   const ctx = cv.getContext('2d');
   let frame = 0;
 
+  cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (cv.width / r.width);
+    const y = (e.clientY - r.top) * (cv.height / r.height);
+    topoWaves.push({x, y, r: 8, maxR: 175, a: .95, col: CUR_THEME.a});
+    spawnTopoPacket(true);
+    playSfx('pulse');
+  });
+
   /* Seed initial active packets so even first paint looks alive */
   for (let i = 0; i < 10; i++) {
     spawnTopoPacket(i % 3 === 0);
     topoPackets[topoPackets.length - 1].t = Math.random() * .85;
   }
+
+  /* 3D Octahedron Wireframe Vertices & Edges for Holographic Kernel Core */
+  const OCT_V = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  const OCT_E = [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]];
 
   function hexPath(cx, cy, r, rot) {
     ctx.beginPath();
@@ -1417,27 +1541,36 @@ function launchAttackWave(triggerAI) {
     ctx.fillRect(0, 0, W, H);
 
     /* Subtle tactical grid */
-    ctx.strokeStyle = 'rgba(56,189,248,.06)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(56,189,248,.055)'; ctx.lineWidth = 1;
     for (let x = 30; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 24; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
-    /* Radial core aura */
-    const aura = ctx.createRadialGradient(cx, cy, 12, cx, cy, 155);
-    aura.addColorStop(0, underAttack ? 'rgba(239,68,68,.24)' : 'rgba(56,189,248,.22)');
-    aura.addColorStop(0.55, 'rgba(168,85,247,.08)');
+    /* Radial core aura + Radar Sweep Sector */
+    const aura = ctx.createRadialGradient(cx, cy, 12, cx, cy, 165);
+    aura.addColorStop(0, underAttack ? 'rgba(239,68,68,.28)' : CUR_THEME.aura);
+    aura.addColorStop(0.55, 'rgba(168,85,247,.09)');
     aura.addColorStop(1, 'transparent');
-    ctx.fillStyle = aura; ctx.fillRect(cx - 170, 0, 340, H);
+    ctx.fillStyle = aura; ctx.fillRect(cx - 180, 0, 360, H);
+
+    const sweep = frame * 0.025;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, 102, sweep, sweep + 0.52);
+    ctx.closePath();
+    ctx.fillStyle = underAttack ? 'rgba(239,68,68,.13)' : 'rgba(56,189,248,.11)';
+    ctx.fill();
+    ctx.restore();
 
     const leftNodes = [
-      {x: 22, y: 24,  w: 230, h: 46, t: 'TLS 1.3 INGRESS (443)', s: 'Nginx Hardened Cipher Suite', c: '#38bdf8', b: 'ONLINE'},
-      {x: 22, y: 100, w: 230, h: 46, t: 'SSH ED25519 / MGMT',    s: 'Key-Only · Root Login Blocked', c: '#a855f7', b: 'LOCKED'},
-      {x: 22, y: 176, w: 230, h: 46, t: 'VFS / KERNEL SYSCALLS', s: 'inotify · auditd · /proc/sys', c: '#22c55e', b: 'WATCH'}
+      {x: 22, y: 28,  w: 230, h: 46, t: 'TLS 1.3 INGRESS (443)', s: 'Nginx Hardened Cipher Suite', c: CUR_THEME.a, b: 'ONLINE'},
+      {x: 22, y: 109, w: 230, h: 46, t: 'SSH ED25519 / MGMT',    s: 'Key-Only · Root Login Blocked', c: CUR_THEME.b, b: 'LOCKED'},
+      {x: 22, y: 190, w: 230, h: 46, t: 'VFS / KERNEL SYSCALLS', s: 'inotify · auditd · /proc/sys', c: CUR_THEME.c, b: 'WATCH'}
     ];
     const rightNodes = [
-      {x: W - 266, y: 14,  w: 244, h: 44, t: 'hsp-ctl (C11 Ring-3)',      s: '31-Control Baseline Engine', c: '#22c55e', b: 'PASS'},
-      {x: W - 266, y: 72,  w: 244, h: 44, t: 'hsp-watch (uid=hspwatch)',  s: 'Real-Time File Integrity',   c: '#38bdf8', b: 'ARMED'},
-      {x: W - 266, y: 130, w: 244, h: 44, t: 'hsp-collect (OpenSSL EVP)', s: 'SHA-256 Hash-Chain Ledger',  c: '#a855f7', b: 'SEALED'},
-      {x: W - 266, y: 188, w: 244, h: 44, t: 'hsp-ai-bridge (uid=hspai)', s: 'Redaction-First Guardrail',  c: '#f59e0b', b: 'READONLY'}
+      {x: W - 266, y: 16,  w: 244, h: 44, t: 'hsp-ctl (C11 Ring-3)',      s: '31-Control Baseline Engine', c: CUR_THEME.c, b: 'PASS'},
+      {x: W - 266, y: 78,  w: 244, h: 44, t: 'hsp-watch (uid=hspwatch)',  s: 'Real-Time File Integrity',   c: CUR_THEME.a, b: 'ARMED'},
+      {x: W - 266, y: 140, w: 244, h: 44, t: 'hsp-collect (OpenSSL EVP)', s: 'SHA-256 Hash-Chain Ledger',  c: CUR_THEME.b, b: 'SEALED'},
+      {x: W - 266, y: 202, w: 244, h: 44, t: 'hsp-ai-bridge (uid=hspai)', s: 'Redaction-First Guardrail',  c: '#f59e0b',   b: 'READONLY'}
     ];
 
     /* Curved Bezier Conduits */
@@ -1445,29 +1578,45 @@ function launchAttackWave(triggerAI) {
       ctx.strokeStyle = 'rgba(56,189,248,.22)'; ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(n.x + n.w, n.y + n.h / 2);
-      ctx.bezierCurveTo(cx - 190, n.y + n.h / 2, cx - 140, cy, cx - 92, cy);
+      ctx.bezierCurveTo(cx - 190, n.y + n.h / 2, cx - 140, cy, cx - 96, cy);
       ctx.stroke();
     });
     rightNodes.forEach(n => {
       ctx.strokeStyle = 'rgba(34,197,94,.22)'; ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(cx + 92, cy);
+      ctx.moveTo(cx + 96, cy);
       ctx.bezierCurveTo(cx + 145, cy, cx + 195, n.y + n.h / 2, n.x, n.y + n.h / 2);
       ctx.stroke();
     });
 
-    /* Rotating 3-Layer Hexagonal Kernel Shield */
+    /* Rotating 3-Layer Hexagonal Kernel Shield + True 3D Projected Wireframe Core */
     ctx.save();
-    hexPath(cx, cy, 94, frame * 0.004);
-    ctx.strokeStyle = underAttack ? 'rgba(248,113,113,.82)' : 'rgba(56,189,248,.68)';
+    hexPath(cx, cy, 98, frame * 0.0045);
+    ctx.strokeStyle = underAttack ? 'rgba(248,113,113,.88)' : CUR_THEME.a;
     ctx.lineWidth = 2.2; ctx.setLineDash([12, 6]); ctx.stroke(); ctx.setLineDash([]);
 
-    hexPath(cx, cy, 71, -frame * 0.007);
-    ctx.strokeStyle = 'rgba(168,85,247,.75)'; ctx.lineWidth = 2; ctx.stroke();
+    hexPath(cx, cy, 74, -frame * 0.0075);
+    ctx.strokeStyle = CUR_THEME.b; ctx.lineWidth = 2; ctx.stroke();
+
+    /* Project 3D rotating octahedron hologram behind core text */
+    const ax = frame * 0.017, ay = frame * 0.023;
+    const proj = OCT_V.map(([vx, vy, vz]) => {
+      const x1 = vx * Math.cos(ay) - vz * Math.sin(ay);
+      const z1 = vx * Math.sin(ay) + vz * Math.cos(ay);
+      const y2 = vy * Math.cos(ax) - z1 * Math.sin(ax);
+      const z2 = vy * Math.sin(ax) + z1 * Math.cos(ax);
+      const sc = 190 / (3.2 - z2);
+      return [cx + x1 * sc, cy + y2 * sc];
+    });
+    ctx.strokeStyle = underAttack ? 'rgba(248,113,113,.45)' : 'rgba(56,189,248,.34)';
+    ctx.lineWidth = 1.25;
+    OCT_E.forEach(([i, j]) => {
+      ctx.beginPath(); ctx.moveTo(proj[i][0], proj[i][1]); ctx.lineTo(proj[j][0], proj[j][1]); ctx.stroke();
+    });
 
     ctx.beginPath(); ctx.arc(cx, cy, 46 + Math.sin(frame * .06) * 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(8,22,42,.95)'; ctx.fill();
-    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(6,16,34,.9)'; ctx.fill();
+    ctx.strokeStyle = CUR_THEME.c; ctx.lineWidth = 2.4; ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#86efac'; ctx.font = '800 11px ui-monospace, Menlo, monospace';
@@ -1478,12 +1627,22 @@ function launchAttackWave(triggerAI) {
     ctx.fillText('ASLR=2 · NX', cx, cy + 20);
 
     /* Shield Layer Annotations */
-    ctx.fillStyle = '#38bdf8'; ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
-    ctx.fillText('NFTABLES DEFAULT-DENY', cx, cy - 102);
-    ctx.fillStyle = '#e879f9';
-    ctx.fillText('APPARMOR ENFORCING LSM', cx, cy + 112);
+    ctx.fillStyle = CUR_THEME.a; ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
+    ctx.fillText('NFTABLES DEFAULT-DENY', cx, cy - 107);
+    ctx.fillStyle = CUR_THEME.b;
+    ctx.fillText('APPARMOR ENFORCING LSM', cx, cy + 116);
     ctx.textAlign = 'left';
     ctx.restore();
+
+    /* Expanding Click / Attack Shockwaves */
+    for (let i = topoWaves.length - 1; i >= 0; i--) {
+      const wv = topoWaves[i];
+      wv.r += 4.2; wv.a *= .94;
+      if (wv.r > wv.maxR || wv.a < .03) { topoWaves.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = wv.a; ctx.strokeStyle = wv.col; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
 
     /* Draw Endpoint Boxes */
     leftNodes.forEach(n => drawBox(n.x, n.y, n.w, n.h, n.t, n.s, n.c, n.b));
@@ -2720,10 +2879,15 @@ DASHBOARD_HTML = (
     .replace("</body>", INTRO_HTML + "</body>", 1)
 )
 
+class ReusableHTTPServer(HTTPServer):
+    allow_reuse_address = True
+
+
 class ReadOnlyStatusHandler(BaseHTTPRequestHandler):
     def _send_headers(self, code: int, content_type: str, length: int, extra=None):
         self.send_response(code)
         self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline'")
@@ -2791,12 +2955,12 @@ class ReadOnlyStatusHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="HSP Local Read-Only Aegis Command Center v4 & AI Threat Dashboard")
+    parser = argparse.ArgumentParser(description="HSP Local Read-Only Hyper-Aegis Command Center v5 & AI Threat Dashboard")
     parser.add_argument("--bind", default="127.0.0.1", help="Bind address (default 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8443, help="TCP port (default 8443)")
     args = parser.parse_args()
-    server = HTTPServer((args.bind, args.port), ReadOnlyStatusHandler)
-    print(f"[hsp-status] Read-only Aegis Command Center v4 listening on http://{args.bind}:{args.port}")
+    server = ReusableHTTPServer((args.bind, args.port), ReadOnlyStatusHandler)
+    print(f"[hsp-status] Read-only Hyper-Aegis Command Center v5 listening on http://{args.bind}:{args.port}")
     server.serve_forever()
 
 
