@@ -405,6 +405,309 @@ setInterval(() => {
 """
 
 
+# ---------------------------------------------------------------------------
+# Cinematic intro (pure HTML/CSS/JS, no external assets, strictly client-side).
+# Plays once per browser session; ?intro=1 forces replay; Esc/click/any key skips.
+# The only data it reads is the same read-only /api/status endpoint used by the page.
+# ---------------------------------------------------------------------------
+INTRO_CSS = r"""
+  /* ===== Intro overlay ===== */
+  #intro { position:fixed; inset:0; z-index:9999; background:#020617; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; color:#e2e8f0;
+    transition: opacity 1s ease, transform 1.1s cubic-bezier(.7,0,.2,1), filter 1s ease; }
+  #intro.warp { transform:scale(2.6); opacity:0; filter:blur(14px); pointer-events:none; }
+  #intro.gone { display:none; }
+  #intro-canvas { position:absolute; inset:0; width:100%; height:100%; }
+  #intro::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(2,6,23,.85) 100%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  .i-stage { position:relative; z-index:2; text-align:center; width:min(760px, 92vw); }
+  .i-shield { width:150px; height:170px; margin:0 auto 14px; filter: drop-shadow(0 0 18px rgba(56,189,248,.65)); }
+  .i-shield path.outline { fill:none; stroke:#38bdf8; stroke-width:3; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:420; stroke-dashoffset:420; animation: i-draw 1.7s .3s ease forwards; }
+  .i-shield path.inner { fill:rgba(56,189,248,.08); stroke:#22c55e; stroke-width:2.2; stroke-linecap:round;
+    stroke-linejoin:round; stroke-dasharray:140; stroke-dashoffset:140; animation: i-draw 1.2s 1.5s ease forwards; }
+  .i-shield .core { fill:#38bdf8; opacity:0; transform-origin:center; transform-box:fill-box;
+    animation: i-core 2.4s 2.2s ease-in-out infinite; }
+  @keyframes i-draw { to { stroke-dashoffset:0; } }
+  @keyframes i-core { 0%,100% { opacity:.25; transform:scale(.8);} 50% { opacity:1; transform:scale(1.25);} }
+  .i-title { font-size:clamp(22px, 4.6vw, 44px); font-weight:800; letter-spacing:.22em; margin:0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:#f8fafc;
+    text-shadow: 0 0 22px rgba(56,189,248,.55); min-height:1.2em; }
+  .i-title span.lock { color:#f8fafc; } .i-title span.scr { color:#38bdf8; }
+  .i-sub { margin:8px 0 18px; font-size:clamp(11px,1.6vw,14px); letter-spacing:.42em; color:#7dd3fc; opacity:0;
+    text-transform:uppercase; animation: i-fade 1s 2.6s ease forwards; }
+  @keyframes i-fade { to { opacity:.95; } }
+  .i-term { text-align:left; margin:0 auto; width:min(640px, 92vw); background:rgba(2,6,23,.72);
+    border:1px solid rgba(56,189,248,.35); border-radius:10px; padding:12px 14px; height:150px; overflow:hidden;
+    font:12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:#94a3b8;
+    box-shadow: 0 0 30px rgba(56,189,248,.12), inset 0 0 20px rgba(56,189,248,.05);
+    opacity:0; animation: i-fade 0.8s 2.9s ease forwards; }
+  .i-term .ok { color:#22c55e; } .i-term .hl { color:#38bdf8; } .i-term .warn { color:#f59e0b; }
+  .i-bar { width:min(640px, 92vw); height:6px; margin:12px auto 0; background:rgba(51,65,85,.7); border-radius:99px;
+    overflow:hidden; opacity:0; animation: i-fade .6s 2.9s ease forwards; }
+  .i-bar i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#0284c7,#38bdf8,#22c55e);
+    box-shadow:0 0 14px #38bdf8; transition: width .25s linear; }
+  .i-pct { margin-top:6px; font:11px ui-monospace, Menlo, Consolas, monospace; color:#64748b; letter-spacing:.2em; }
+  #i-grant { position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%,-50%) scale(.6);
+    font:800 clamp(26px,6vw,64px)/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing:.25em; color:#22c55e;
+    text-shadow:0 0 30px #22c55e, 0 0 80px rgba(34,197,94,.6); opacity:0; pointer-events:none; white-space:nowrap; }
+  #i-grant.show { animation: i-grant 1.1s ease forwards; }
+  @keyframes i-grant { 0% { opacity:0; transform:translate(-50%,-50%) scale(.6); letter-spacing:.9em; }
+    35% { opacity:1; transform:translate(-50%,-50%) scale(1); letter-spacing:.25em; }
+    100% { opacity:1; transform:translate(-50%,-50%) scale(1.06); } }
+  .i-ring { position:absolute; z-index:1; left:50%; top:50%; width:10px; height:10px; border-radius:50%;
+    border:2px solid #38bdf8; transform:translate(-50%,-50%) scale(1); opacity:0; pointer-events:none; }
+  .i-ring.go { animation: i-ring 1.4s ease-out forwards; }
+  @keyframes i-ring { 0% { opacity:.9; transform:translate(-50%,-50%) scale(1); }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(160); border-width:1px; } }
+  #i-skip { position:absolute; right:18px; bottom:16px; z-index:4; background:rgba(15,23,42,.7); color:#94a3b8;
+    border:1px solid #334155; border-radius:8px; padding:6px 12px; font:11px ui-monospace, Menlo, monospace;
+    cursor:pointer; letter-spacing:.1em; }
+  #i-skip:hover { color:#fff; border-color:#38bdf8; }
+
+  /* ===== Dashboard reveal & ambience (only when the intro is active) ===== */
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(56,189,248,.14), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(168,85,247,.12), transparent 60%),
+      linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px) 0 0/44px 44px,
+      linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px) 0 0/44px 44px;
+    animation: bg-drift 40s linear infinite; }
+  @keyframes bg-drift { to { background-position: 0 0, 0 0, 44px 44px, 44px 44px; } }
+  body.has-intro .wrap > * { opacity:0; transform: translateY(26px) scale(.985); }
+  body.has-intro.revealed .wrap > * { animation: d-rise .8s cubic-bezier(.2,.8,.2,1) forwards; }
+  body.has-intro.revealed .wrap > *:nth-child(1) { animation-delay:.05s; }
+  body.has-intro.revealed .wrap > *:nth-child(2) { animation-delay:.18s; }
+  body.has-intro.revealed .wrap > *:nth-child(3) { animation-delay:.31s; }
+  body.has-intro.revealed .wrap > *:nth-child(4) { animation-delay:.44s; }
+  body.has-intro.revealed .wrap > *:nth-child(5) { animation-delay:.57s; }
+  body.has-intro.revealed .wrap > *:nth-child(6) { animation-delay:.70s; }
+  body.has-intro.revealed .wrap > *:nth-child(7) { animation-delay:.83s; }
+  @keyframes d-rise { to { opacity:1; transform:none; } }
+  body.settled .wrap > * { opacity:1 !important; transform:none !important; animation:none !important; }
+  .metric, .card { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+  .metric:hover { transform: translateY(-4px); border-color:#38bdf8; box-shadow:0 10px 30px rgba(56,189,248,.18); }
+  .banner { background-size:200% 100%; animation: sheen 8s ease-in-out infinite alternate; }
+  @keyframes sheen { from { background-position:0% 0; } to { background-position:100% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #intro { display:none !important; }
+    body.has-intro .wrap > * { opacity:1 !important; transform:none !important; animation:none !important; }
+    body::before, .banner { animation:none; }
+  }
+"""
+
+INTRO_HTML = r"""
+<div id="intro" aria-hidden="true">
+  <canvas id="intro-canvas"></canvas>
+  <div class="i-ring" id="i-ring"></div>
+  <div class="i-stage">
+    <svg class="i-shield" viewBox="0 0 100 114" xmlns="http://www.w3.org/2000/svg">
+      <path class="outline" d="M50 4 L92 20 V54 C92 82 74 100 50 110 C26 100 8 82 8 54 V20 Z"/>
+      <path class="inner" d="M30 56 L44 70 L72 40"/>
+      <circle class="core" cx="50" cy="56" r="5"/>
+    </svg>
+    <h1 class="i-title" id="i-title"></h1>
+    <div class="i-sub">Role-based &middot; Reproducible &middot; Auditable</div>
+    <div class="i-term" id="i-term"></div>
+    <div class="i-bar"><i id="i-fill"></i></div>
+    <div class="i-pct" id="i-pct">0%</div>
+  </div>
+  <div id="i-grant">ACCESS GRANTED</div>
+  <button id="i-skip" type="button">SKIP &#9656;</button>
+</div>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var seen = false;
+  try { seen = sessionStorage.getItem('hspIntroSeen') === '1'; } catch (e) {}
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var intro = document.getElementById('intro');
+  var body = document.body;
+
+  function reveal() {
+    body.classList.add('revealed');
+    setTimeout(function () { body.classList.add('settled'); }, 2200);
+  }
+  window.hspReplayIntro = function () {
+    try { sessionStorage.removeItem('hspIntroSeen'); } catch (e) {}
+    location.href = location.pathname + '?intro=1';
+  };
+
+  if ((seen && !qs.has('intro')) || reduce) {
+    intro.classList.add('gone');
+    body.classList.add('has-intro');
+    requestAnimationFrame(reveal);
+    return;
+  }
+  body.classList.add('has-intro');
+
+  /* ---------- Real read-only telemetry, fetched while the intro plays ---------- */
+  var telemetry = null;
+  var tele = fetch('/api/status').then(function (r) { return r.json(); })
+    .then(function (s) { telemetry = s; }).catch(function () {});
+
+  /* ---------- Canvas: code rain + particle network + warp ---------- */
+  var cv = document.getElementById('intro-canvas'), cx = cv.getContext('2d');
+  var DPR = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0;
+  var mode = 'idle', mouse = { x: -9999, y: -9999 }, t0 = performance.now();
+  var P = [], cols = [], glyphs = '01<>{}[]#$%&*+=/\\|~^HSPCTLWATCH'.split('');
+  function resize() {
+    W = cv.width = Math.floor(innerWidth * DPR); H = cv.height = Math.floor(innerHeight * DPR);
+    var n = Math.min(150, Math.floor(innerWidth * innerHeight / 13000));
+    P = [];
+    for (var i = 0; i < n; i++) P.push({ x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - .5) * .5 * DPR, vy: (Math.random() - .5) * .5 * DPR, r: (Math.random() * 1.6 + .6) * DPR });
+    var cw = 18 * DPR; cols = [];
+    for (var c = 0; c < W / cw; c++) cols.push({ x: c * cw, y: Math.random() * H, s: (Math.random() * 1.8 + .6) * DPR });
+  }
+  resize(); addEventListener('resize', resize);
+  addEventListener('mousemove', function (e) { mouse.x = e.clientX * DPR; mouse.y = e.clientY * DPR; });
+
+  var running = true;
+  function frame(now) {
+    if (!running) return;
+    cx.fillStyle = mode === 'warp' ? 'rgba(2,6,23,.12)' : 'rgba(2,6,23,.22)';
+    cx.fillRect(0, 0, W, H);
+    var cxm = W / 2, cym = H / 2, link = 130 * DPR, i, j, p, q, dx, dy, d;
+
+    cx.font = (13 * DPR) + 'px monospace';
+    for (i = 0; i < cols.length; i++) {
+      var col = cols[i];
+      cx.fillStyle = (i % 9 === 0) ? 'rgba(34,197,94,.55)' : 'rgba(56,189,248,.28)';
+      cx.fillText(glyphs[(Math.random() * glyphs.length) | 0], col.x, col.y);
+      col.y += col.s * (mode === 'warp' ? 6 : 1);
+      if (col.y > H && Math.random() > .975) col.y = 0;
+      if (col.y > H + 200) col.y = 0;
+    }
+
+    for (i = 0; i < P.length; i++) {
+      p = P[i];
+      dx = mouse.x - p.x; dy = mouse.y - p.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d < 160 * DPR && mode === 'idle') { p.vx -= dx / d * .04 * DPR; p.vy -= dy / d * .04 * DPR; }
+      if (mode === 'converge') {
+        p.vx += (cxm - p.x) * .00045; p.vy += (cym - p.y) * .00045; p.vx *= .985; p.vy *= .985;
+      } else if (mode === 'warp') {
+        dx = p.x - cxm; dy = p.y - cym; d = Math.sqrt(dx * dx + dy * dy) || 1;
+        p.vx += dx / d * 1.4 * DPR; p.vy += dy / d * 1.4 * DPR;
+      } else {
+        p.vx *= .995; p.vy *= .995;
+        if (Math.abs(p.vx) < .08) p.vx += (Math.random() - .5) * .05;
+        if (Math.abs(p.vy) < .08) p.vy += (Math.random() - .5) * .05;
+      }
+      var px = p.x, py = p.y;
+      p.x += p.vx; p.y += p.vy;
+      if (mode !== 'warp') {
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+      }
+      if (mode === 'warp') {
+        cx.strokeStyle = 'rgba(125,211,252,.8)'; cx.lineWidth = p.r;
+        cx.beginPath(); cx.moveTo(px, py); cx.lineTo(p.x, p.y); cx.stroke();
+      } else {
+        cx.fillStyle = 'rgba(125,211,252,.9)';
+        cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.2832); cx.fill();
+      }
+    }
+    if (mode !== 'warp') {
+      for (i = 0; i < P.length; i++) for (j = i + 1; j < P.length; j++) {
+        p = P[i]; q = P[j]; dx = p.x - q.x; dy = p.y - q.y;
+        d = dx * dx + dy * dy;
+        if (d < link * link) {
+          cx.strokeStyle = 'rgba(56,189,248,' + (0.28 * (1 - Math.sqrt(d) / link)).toFixed(3) + ')';
+          cx.lineWidth = DPR * .8;
+          cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); cx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- Title scramble reveal ---------- */
+  var TITLE = 'HARDENED SERVER PLATFORM', titleEl = document.getElementById('i-title');
+  var scrChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*<>/';
+  function scramble() {
+    var step = 0, total = TITLE.length + 14;
+    var iv = setInterval(function () {
+      var out = '';
+      for (var k = 0; k < TITLE.length; k++) {
+        if (TITLE[k] === ' ') { out += ' '; continue; }
+        if (k < step - 6) out += '<span class="lock">' + TITLE[k] + '</span>';
+        else if (k < step) out += '<span class="scr">' + scrChars[(Math.random() * scrChars.length) | 0] + '</span>';
+      }
+      titleEl.innerHTML = out;
+      if (++step > total) { clearInterval(iv); titleEl.textContent = TITLE; }
+    }, 55);
+  }
+
+  /* ---------- Boot terminal (labels are cosmetic; final lines use real telemetry) ---------- */
+  var term = document.getElementById('i-term'), fill = document.getElementById('i-fill'), pct = document.getElementById('i-pct');
+  function line(html) {
+    var d = document.createElement('div'); d.innerHTML = html; term.appendChild(d);
+    term.scrollTop = term.scrollHeight;
+  }
+  function setPct(v) { v = Math.min(100, Math.round(v)); fill.style.width = v + '%'; pct.textContent = v + '%'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]; }); }
+
+  var timers = [], done = false;
+  function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+
+  function bootLines() {
+    var base = [
+      '<span class="hl">&gt;</span> initializing hardened C11 modules <span class="ok">hsp-ctl hsp-watch hsp-collect hsp-ai-bridge</span>',
+      '<span class="hl">&gt;</span> loading policy sets <span class="ok">AppArmor &middot; nftables &middot; sysctl &middot; auditd</span>',
+      '<span class="hl">&gt;</span> opening read-only evidence channel <span class="ok">/api/status</span>'
+    ];
+    base.forEach(function (l, i) { at(i * 520, function () { line(l); setPct(12 + i * 18); }); });
+    at(1700, function () {
+      tele.then(function () {
+        var s = telemetry, c = s && s.compliance && s.compliance.summary, ch = s && s.hash_chain;
+        if (c) line('<span class="hl">&gt;</span> compliance gate <span class="' + (c.gate_result === 'PASS' ? 'ok' : 'warn') + '">' +
+          esc(c.gate_result) + '</span> &middot; pass ' + esc(c.pass) + ' &middot; fail ' + esc(c.fail));
+        else line('<span class="hl">&gt;</span> compliance report <span class="warn">not generated yet (run hsp-ctl)</span>');
+        setPct(80);
+        if (ch) line('<span class="hl">&gt;</span> hash-chain ledger <span class="' + (ch.verified ? 'ok' : 'warn') + '">' +
+          esc(ch.status) + '</span> &middot; ' + esc(ch.records) + ' records');
+        if (s) line('<span class="hl">&gt;</span> host <span class="ok">' + esc(s.hostname) + '</span> role <span class="ok">' + esc(s.role) + '</span>');
+        setPct(96);
+      });
+    });
+  }
+
+  function finish() {
+    if (done) return; done = true;
+    timers.forEach(clearTimeout);
+    try { sessionStorage.setItem('hspIntroSeen', '1'); } catch (e) {}
+    setPct(100);
+    var g = document.getElementById('i-grant'), ring = document.getElementById('i-ring');
+    mode = 'converge';
+    g.classList.add('show'); ring.classList.add('go');
+    setTimeout(function () { mode = 'warp'; intro.classList.add('warp'); reveal(); }, 900);
+    setTimeout(function () { running = false; intro.classList.add('gone'); }, 2100);
+  }
+
+  at(300, scramble);
+  at(2900, bootLines);
+  at(6600, function () { mode = 'converge'; });
+  at(7600, finish);
+  document.getElementById('i-skip').addEventListener('click', finish);
+  addEventListener('keydown', function (e) { if (!done) finish(); });
+  intro.addEventListener('click', function () { if (!done && performance.now() - t0 > 600) finish(); });
+})();
+</script>
+"""
+
+DASHBOARD_HTML = (
+    DASHBOARD_HTML
+    .replace("</style>", INTRO_CSS + "</style>", 1)
+    .replace('<a class="btn" href="/api/status" target="_blank">JSON API</a>',
+             '<a class="btn" href="/api/status" target="_blank">JSON API</a>'
+             '<button class="btn" type="button" onclick="hspReplayIntro()">&#9654; Replay intro</button>', 1)
+    .replace("</body>", INTRO_HTML + "</body>", 1)
+)
+
+
 class ReadOnlyStatusHandler(BaseHTTPRequestHandler):
     def _send_headers(self, code: int, content_type: str, length: int, extra=None):
         self.send_response(code)
@@ -419,21 +722,22 @@ class ReadOnlyStatusHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path == "/api/status":
+        route = self.path.split("?", 1)[0]
+        if route == "/api/status":
             body = json.dumps(get_system_snapshot(), indent=2).encode("utf-8")
             self._send_headers(200, "application/json", len(body))
             self.wfile.write(body)
-        elif self.path in ("/", "/index.html"):
+        elif route in ("/", "/index.html"):
             body = DASHBOARD_HTML.encode("utf-8")
             self._send_headers(200, "text/html; charset=utf-8", len(body))
             self.wfile.write(body)
-        elif self.path == "/download/compliance.json":
+        elif route == "/download/compliance.json":
             comp = load_latest_compliance() or {"error": "No compliance report available"}
             body = json.dumps(comp, indent=2).encode("utf-8")
             self._send_headers(200, "application/json", len(body),
                                {"Content-Disposition": 'attachment; filename="hsp-compliance-report.json"'})
             self.wfile.write(body)
-        elif self.path == "/download/sbom.spdx.json":
+        elif route == "/download/sbom.spdx.json":
             sbom_file = find_latest_sbom()
             if sbom_file and sbom_file.is_file():
                 body = sbom_file.read_bytes()
@@ -450,7 +754,7 @@ class ReadOnlyStatusHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def do_POST(self):
-        if self.path != "/api/analyze":
+        if self.path.split("?", 1)[0] != "/api/analyze":
             self.send_error(405, "Method Not Allowed (Read-Only Evidence Interface)")
             return
         try:
