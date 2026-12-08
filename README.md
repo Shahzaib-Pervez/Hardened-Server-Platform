@@ -30,9 +30,9 @@ sudo bash /opt/hsp/tests/integration/run_integration_tests.sh gw
 
 Then open in a browser on that machine:
 
-- **Aegis Command Center Dashboard v4 + OS-Hypernova v5 Intro** (`http://127.0.0.1:8443`):
+- **Hyper-Aegis Command Center Dashboard v5 + OS-Hypernova v5 Intro** (`http://127.0.0.1:8443`):
   - Opens with the 4-Act **OS-Hypernova v5** Operating Systems boot & computation intro (UEFI Secure Boot + x86_64 Ring 0–3 handshake, 4D Hypercube + 3D protection rings, holographic **Made by Shahzaib Pervez ⚡ Eyad Arshad** plaque, live MMU/ASLR, Linux PID/Syscall scheduler, 31-control matrix, Web Audio SFX, and `ACCESS GRANTED` warp; replay anytime via **Replay OS Intro** or `/?intro=1`).
-  - Inside the strictly read-only **Aegis Command Center**: radial compliance & dual Disk/RAM SVG rings, visual SHA-256 Merkle block chain ribbon, **Live OS Kernel Defense Engine & Packet-Shield Topology** with interactive **Attack Wave Simulation**, live telemetry oscilloscope & 6-service `systemd` health grid, x86_64 Privilege Isolation Stack, 7-mode read-only C11 AI Malware/Spam/Prompt-Injection Lab, and clickable 9-domain filterable 31-Control Baseline Matrix with per-row `AI Triage` and keyboard shortcuts (`A` Attack Sim, `I` Intro, `/` Filter).
+  - Inside the strictly read-only **Hyper-Aegis Command Center**: radial compliance & dual Disk/RAM SVG rings, visual SHA-256 Merkle block chain ribbon, **3D Holographic OS Kernel Defense Engine & Packet-Shield Topology** with radar sweep, click-to-shockwave, live Syscall Bus ticker, and interactive **Attack Wave Simulation**, 4-color live HUD theme switcher (`Cyan / Matrix / Quantum / Crimson`), tactical SFX toggle, live telemetry oscilloscope & 6-service `systemd` health grid, x86_64 Privilege Isolation Stack, 7-mode read-only C11 AI Malware/Spam/Prompt-Injection Lab, and clickable 9-domain filterable 31-Control Baseline Matrix with per-row `AI Triage` and keyboard shortcuts (`A` Attack Sim, `I` Intro, `/` Filter).
 - Hardened HTTPS gateway (accept the self-signed lab certificate): `https://127.0.0.1`
 
 Other roles: `--role mgmt`, `--role db`, `--role build`.
@@ -49,7 +49,7 @@ Other roles: `--role mgmt`, `--role db`, `--role build`.
 | `src/hsp-ai-bridge` | Read-only advisory AI: `malware-scan`, `spam-detect`, `log-digest`, `apparmor-triage`, `remediation-draft`, `evidence-explainer`, `runbook-qa` |
 | `policy/` | AppArmor profiles, per-role nftables rules, hardened systemd units |
 | `profiles/` | Baseline catalogue, sysctl/sshd/sudoers/auditd configs, role configs (gw, db, mgmt) |
-| `management/status-ui` | Strictly read-only Aegis Command Center Dashboard v4 + OS-Hypernova v5 Intro |
+| `management/status-ui` | Strictly read-only Hyper-Aegis Command Center Dashboard v5 + OS-Hypernova v5 Intro |
 | `scripts/` | `install-hsp.sh`, `hsp-start.sh`, backup/restore, break-glass, evidence bundle |
 | `build/` | Autoinstall profiles, `.deb` packager, signed APT repo builder, SPDX SBOM |
 | `vmware/` | PowerShell scripts that generate the VMware Workstation lab (VMs + seed ISOs) |
