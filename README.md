@@ -9,6 +9,16 @@ HSP is a role-based, reproducible, auditable Ubuntu server platform made of four
 
 ---
 
+## Interface Showcase
+
+| OS-Hypernova v5 Boot & Computation Intro | Hyper-Aegis Command Center v5 & 3D Defense Engine |
+| :---: | :---: |
+| ![OS-Hypernova v5 Intro](docs/screenshots/01-os-hypernova-intro.png) | ![Hyper-Aegis Command Center v5](docs/screenshots/02-hyper-aegis-command-center.png) |
+| **Interactive Read-Only AI Threat & Redaction Lab** | **31-Control Baseline Matrix (`hsp-ctl`) & Creators Plaque** |
+| ![AI Threat Lab Live](docs/screenshots/03-ai-threat-lab-live.png) | ![Compliance Matrix & Footer](docs/screenshots/04-compliance-matrix-footer.png) |
+
+---
+
 ## Run it on a new laptop / device (quick start)
 
 See the full guide: **[docs/install/NEW_DEVICE_SETUP.md](docs/install/NEW_DEVICE_SETUP.md)**. Short version, on any Ubuntu 24.04/26.04 machine or VM:
