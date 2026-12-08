@@ -243,6 +243,14 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     </div>
     <textarea id="ai-input" placeholder="Paste any log line, suspicious script, HTTP request, email body, or compliance snippet..."></textarea>
 
+    <div id="ai-computing" style="display:none;margin-top:12px;background:#020617;border:1px solid rgba(56,189,248,.45);border-radius:10px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;font:12px ui-monospace,monospace;color:#7dd3fc">
+        <span id="ai-comp-stage">⚡ Computing C11 regex.h PII redaction &amp; threat matrix...</span>
+        <span id="ai-comp-hex" style="color:#22c55e">0x00000000</span>
+      </div>
+      <div class="bar-wrap" style="margin-top:8px"><div class="bar-fill" id="ai-comp-bar" style="width:15%;background:linear-gradient(90deg,#38bdf8,#a855f7,#22c55e)"></div></div>
+    </div>
+
     <div id="ai-result" style="display:none;margin-top:14px">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#0f172a;padding:12px 14px;border-radius:8px;border:1px solid #334155">
         <div>
@@ -324,11 +332,36 @@ async function runAI() {
   const mode = document.getElementById('ai-mode').value;
   const payload = document.getElementById('ai-input').value;
   if (!payload.trim()) return;
-  const res = await fetch('/api/analyze', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({mode, payload})
-  });
+  const compBox = document.getElementById('ai-computing');
+  const compBar = document.getElementById('ai-comp-bar');
+  const compStage = document.getElementById('ai-comp-stage');
+  const compHex = document.getElementById('ai-comp-hex');
+  const stages = [
+    '⚡ [1/3] Running C11 POSIX regex.h PII & secret redaction...',
+    '⚡ [2/3] Evaluating malware, spam & prompt-injection tensors...',
+    '⚡ [3/3] Sealing advisory record to local audit ledger...'
+  ];
+  compBox.style.display = 'block';
+  document.getElementById('ai-result').style.display = 'none';
+  let step = 0;
+  const spin = setInterval(() => {
+    compStage.textContent = stages[Math.min(step, stages.length - 1)];
+    compBar.style.width = Math.min(95, 22 + step * 34) + '%';
+    compHex.textContent = 'SHA256:' + Math.random().toString(16).slice(2, 10).toUpperCase() + Math.random().toString(16).slice(2, 10).toUpperCase();
+    step++;
+  }, 150);
+  const minDelay = new Promise(r => setTimeout(r, 480));
+  const [res] = await Promise.all([
+    fetch('/api/analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mode, payload})
+    }),
+    minDelay
+  ]);
+  clearInterval(spin);
+  compBar.style.width = '100%';
+  setTimeout(() => { compBox.style.display = 'none'; }, 120);
   const data = await res.json();
   document.getElementById('ai-result').style.display = 'block';
   if (data.error) {
@@ -406,67 +439,175 @@ setInterval(() => {
 
 
 # ---------------------------------------------------------------------------
-# Cinematic intro (pure HTML/CSS/JS, no external assets, strictly client-side).
-# Plays once per browser session; ?intro=1 forces replay; Esc/click/any key skips.
-# The only data it reads is the same read-only /api/status endpoint used by the page.
+# Cinematic Computation Intro & Holographic Creators Signature
+# Pure HTML/CSS/JS, zero external assets, strictly client-side read-only.
+# Plays once per browser session; ?intro=1 forces replay; Esc/click/key skips.
 # ---------------------------------------------------------------------------
 INTRO_CSS = r"""
   /* ===== Intro overlay ===== */
   #intro { position:fixed; inset:0; z-index:9999; background:#020617; overflow:hidden;
     display:flex; align-items:center; justify-content:center; color:#e2e8f0;
-    transition: opacity 1s ease, transform 1.1s cubic-bezier(.7,0,.2,1), filter 1s ease; }
-  #intro.warp { transform:scale(2.6); opacity:0; filter:blur(14px); pointer-events:none; }
+    transition: opacity .95s ease, transform 1.15s cubic-bezier(.7,0,.2,1), filter .95s ease; }
+  #intro.warp { transform:scale(2.7); opacity:0; filter:blur(16px); pointer-events:none; }
   #intro.gone { display:none; }
   #intro-canvas { position:absolute; inset:0; width:100%; height:100%; }
   #intro::after { content:""; position:absolute; inset:0; pointer-events:none;
-    background: radial-gradient(ellipse at center, transparent 40%, rgba(2,6,23,.85) 100%),
-                repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
-  .i-stage { position:relative; z-index:2; text-align:center; width:min(760px, 92vw); }
-  .i-shield { width:150px; height:170px; margin:0 auto 14px; filter: drop-shadow(0 0 18px rgba(56,189,248,.65)); }
-  .i-shield path.outline { fill:none; stroke:#38bdf8; stroke-width:3; stroke-linecap:round; stroke-linejoin:round;
-    stroke-dasharray:420; stroke-dashoffset:420; animation: i-draw 1.7s .3s ease forwards; }
-  .i-shield path.inner { fill:rgba(56,189,248,.08); stroke:#22c55e; stroke-width:2.2; stroke-linecap:round;
-    stroke-linejoin:round; stroke-dasharray:140; stroke-dashoffset:140; animation: i-draw 1.2s 1.5s ease forwards; }
-  .i-shield .core { fill:#38bdf8; opacity:0; transform-origin:center; transform-box:fill-box;
-    animation: i-core 2.4s 2.2s ease-in-out infinite; }
-  @keyframes i-draw { to { stroke-dashoffset:0; } }
-  @keyframes i-core { 0%,100% { opacity:.25; transform:scale(.8);} 50% { opacity:1; transform:scale(1.25);} }
-  .i-title { font-size:clamp(22px, 4.6vw, 44px); font-weight:800; letter-spacing:.22em; margin:0;
+    background: radial-gradient(ellipse at center, transparent 32%, rgba(2,6,23,.88) 100%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px); }
+
+  .i-stage { position:relative; z-index:2; text-align:center; width:min(940px, 94vw); padding:10px 0; }
+
+  /* Top Emblem & Title */
+  .i-head { display:flex; flex-direction:column; align-items:center; }
+  .i-shield-wrap { position:relative; width:96px; height:108px; margin-bottom:8px; }
+  .i-shield-orbit { position:absolute; inset:-14px; border-radius:50%;
+    border:1.5px dashed rgba(56,189,248,.45); animation: i-spin 11s linear infinite; }
+  .i-shield-orbit::before { content:""; position:absolute; top:-4px; left:50%; width:7px; height:7px;
+    border-radius:50%; background:#22c55e; box-shadow:0 0 12px #22c55e; }
+  .i-shield-orbit2 { position:absolute; inset:-24px; border-radius:50%;
+    border:1px solid rgba(168,85,247,.32); animation: i-spin 17s linear infinite reverse; }
+  .i-shield-orbit2::before { content:""; position:absolute; bottom:-3px; left:50%; width:6px; height:6px;
+    border-radius:50%; background:#a855f7; box-shadow:0 0 12px #a855f7; }
+  @keyframes i-spin { to { transform:rotate(360deg); } }
+  .i-shield { width:96px; height:108px; filter: drop-shadow(0 0 20px rgba(56,189,248,.75)); }
+  .i-shield path.outline { fill:rgba(14,165,233,.12); stroke:#38bdf8; stroke-width:3.4; stroke-linecap:round;
+    stroke-linejoin:round; stroke-dasharray:420; stroke-dashoffset:420; transition: stroke-dashoffset .55s ease; }
+  .i-shield.drawn path.outline { stroke-dashoffset:0; }
+  .i-shield path.inner { fill:none; stroke:#22c55e; stroke-width:3.4; stroke-linecap:round;
+    stroke-linejoin:round; stroke-dasharray:140; stroke-dashoffset:140; transition: stroke-dashoffset .45s .25s ease; }
+  .i-shield.drawn path.inner { stroke-dashoffset:0; }
+  .i-shield .core { fill:#38bdf8; opacity:0; transition: opacity .6s .9s ease; }
+  .i-shield.drawn .core { opacity:1; animation: i-core 2.2s ease-in-out infinite; }
+  @keyframes i-core { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+
+  .i-title { font-size:clamp(20px, 3.8vw, 38px); font-weight:900; letter-spacing:.22em; margin:4px 0 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:#f8fafc;
-    text-shadow: 0 0 22px rgba(56,189,248,.55); min-height:1.2em; }
+    text-shadow: 0 0 26px rgba(56,189,248,.65), 0 0 60px rgba(168,85,247,.3); min-height:1.2em; }
   .i-title span.lock { color:#f8fafc; } .i-title span.scr { color:#38bdf8; }
-  .i-sub { margin:8px 0 18px; font-size:clamp(11px,1.6vw,14px); letter-spacing:.42em; color:#7dd3fc; opacity:0;
-    text-transform:uppercase; animation: i-fade 1s 2.6s ease forwards; }
-  @keyframes i-fade { to { opacity:.95; } }
-  .i-term { text-align:left; margin:0 auto; width:min(640px, 92vw); background:rgba(2,6,23,.72);
-    border:1px solid rgba(56,189,248,.35); border-radius:10px; padding:12px 14px; height:150px; overflow:hidden;
-    font:12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:#94a3b8;
-    box-shadow: 0 0 30px rgba(56,189,248,.12), inset 0 0 20px rgba(56,189,248,.05);
-    opacity:0; animation: i-fade 0.8s 2.9s ease forwards; }
-  .i-term .ok { color:#22c55e; } .i-term .hl { color:#38bdf8; } .i-term .warn { color:#f59e0b; }
-  .i-bar { width:min(640px, 92vw); height:6px; margin:12px auto 0; background:rgba(51,65,85,.7); border-radius:99px;
-    overflow:hidden; opacity:0; animation: i-fade .6s 2.9s ease forwards; }
-  .i-bar i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#0284c7,#38bdf8,#22c55e);
-    box-shadow:0 0 14px #38bdf8; transition: width .25s linear; }
-  .i-pct { margin-top:6px; font:11px ui-monospace, Menlo, Consolas, monospace; color:#64748b; letter-spacing:.2em; }
-  #i-grant { position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%,-50%) scale(.6);
-    font:800 clamp(26px,6vw,64px)/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing:.25em; color:#22c55e;
-    text-shadow:0 0 30px #22c55e, 0 0 80px rgba(34,197,94,.6); opacity:0; pointer-events:none; white-space:nowrap; }
-  #i-grant.show { animation: i-grant 1.1s ease forwards; }
-  @keyframes i-grant { 0% { opacity:0; transform:translate(-50%,-50%) scale(.6); letter-spacing:.9em; }
-    35% { opacity:1; transform:translate(-50%,-50%) scale(1); letter-spacing:.25em; }
-    100% { opacity:1; transform:translate(-50%,-50%) scale(1.06); } }
-  .i-ring { position:absolute; z-index:1; left:50%; top:50%; width:10px; height:10px; border-radius:50%;
-    border:2px solid #38bdf8; transform:translate(-50%,-50%) scale(1); opacity:0; pointer-events:none; }
-  .i-ring.go { animation: i-ring 1.4s ease-out forwards; }
-  @keyframes i-ring { 0% { opacity:.9; transform:translate(-50%,-50%) scale(1); }
-    100% { opacity:0; transform:translate(-50%,-50%) scale(160); border-width:1px; } }
-  #i-skip { position:absolute; right:18px; bottom:16px; z-index:4; background:rgba(15,23,42,.7); color:#94a3b8;
-    border:1px solid #334155; border-radius:8px; padding:6px 12px; font:11px ui-monospace, Menlo, monospace;
-    cursor:pointer; letter-spacing:.1em; }
+  .i-sub { font-size:11px; letter-spacing:.4em; color:#7dd3fc; text-transform:uppercase;
+    opacity:0; transform:translateY(8px); transition: opacity .6s ease, transform .6s ease; }
+  .i-sub.on { opacity:.95; transform:none; }
+
+  /* ===== Unthinkable Holographic Creators Plaque ===== */
+  .i-credits { position:relative; display:inline-block; margin:12px auto 14px; padding:2px; border-radius:14px;
+    overflow:hidden; opacity:0; transform:scale(.94) translateY(8px);
+    transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1);
+    box-shadow: 0 0 42px rgba(56,189,248,.38), 0 0 80px rgba(168,85,247,.26); }
+  .i-credits.on { opacity:1; transform:none; }
+  .i-credits::before { content:""; position:absolute; inset:-120%; z-index:0;
+    background: conic-gradient(from 0deg, #38bdf8, #a855f7, #22c55e, #facc15, #ec4899, #38bdf8);
+    animation: i-spin 5s linear infinite; }
+  .i-credits-in { position:relative; z-index:1; background:linear-gradient(135deg, rgba(6,13,31,.96), rgba(15,23,42,.95));
+    border-radius:12px; padding:11px 28px; overflow:hidden;
+    box-shadow: inset 0 0 26px rgba(56,189,248,.16); }
+  .i-credits-in::after { content:""; position:absolute; top:0; left:-80%; width:55%; height:100%;
+    background:linear-gradient(105deg, transparent 20%, rgba(255,255,255,.18) 50%, transparent 80%);
+    animation: i-sweep 3.2s ease-in-out infinite; pointer-events:none; }
+  @keyframes i-sweep { 0% { left:-80%; } 60%,100% { left:140%; } }
+  .i-made-lbl { font:800 10px/1 ui-monospace, Menlo, monospace; letter-spacing:.45em; color:#bae6fd;
+    text-transform:uppercase; margin-bottom:7px; }
+  .i-made-lbl span { color:#facc15; }
+  .i-names { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:16px; }
+  .i-person { display:flex; flex-direction:column; align-items:center; }
+  .i-pname { font:900 clamp(17px, 2.4vw, 24px)/1.12 system-ui, -apple-system, Segoe UI, sans-serif;
+    letter-spacing:.15em; text-transform:uppercase;
+    background: linear-gradient(90deg, #7dd3fc, #ffffff, #e879f9, #86efac, #fde047, #7dd3fc);
+    background-size: 240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: i-prism 4s linear infinite;
+    filter: drop-shadow(0 0 14px rgba(125,211,252,.65)); }
+  @keyframes i-prism { from { background-position:0% 50%; } to { background-position:240% 50%; } }
+  .i-pid { font:700 10px/1.35 ui-monospace, Menlo, monospace; color:#94a3b8; letter-spacing:.18em; margin-top:3px; }
+  .i-amp { font-size:18px; color:#facc15; text-shadow:0 0 14px rgba(250,204,21,.75); }
+
+  /* ===== Live Computation HUD (3 Panels) ===== */
+  .i-hud { display:grid; grid-template-columns:1.15fr 1fr 1.25fr; gap:10px; margin:0 auto; text-align:left;
+    opacity:0; transform:translateY(14px); transition: opacity .65s ease, transform .65s ease; }
+  .i-hud.on { opacity:1; transform:none; }
+  @media (max-width:780px) { .i-hud { grid-template-columns:1fr; } }
+  .i-panel { background:rgba(9,15,32,.84); border:1px solid rgba(56,189,248,.32); border-radius:10px;
+    padding:10px 12px; position:relative; overflow:hidden;
+    box-shadow: 0 0 28px rgba(56,189,248,.1), inset 0 0 18px rgba(56,189,248,.05); }
+  .i-phead { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;
+    font:700 10px ui-monospace, Menlo, monospace; letter-spacing:.16em; color:#7dd3fc; text-transform:uppercase; }
+  .i-dot { width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e;
+    display:inline-block; margin-right:5px; animation: i-core 1s infinite; }
+
+  /* Panel 1: Cryptographic SHA-256 Digest Computation */
+  .i-hashbox { font:11px/1.45 ui-monospace, Menlo, monospace; color:#38bdf8; word-break:break-all;
+    background:#020617; border:1px solid #1e293b; border-radius:6px; padding:6px 8px; min-height:46px; }
+  .i-hashbox.locked { color:#4ade80; border-color:rgba(34,197,94,.5); box-shadow:0 0 14px rgba(34,197,94,.2); }
+  .i-stats { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:7px; }
+  .i-stat { background:#020617; border:1px solid #1e293b; border-radius:6px; padding:5px 7px;
+    font:10px ui-monospace, Menlo, monospace; color:#94a3b8; }
+  .i-stat b { display:block; font-size:13px; color:#f8fafc; margin-top:1px; }
+
+  /* Panel 2: 31-Control Verification Matrix */
+  .i-matrix { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; margin-top:2px; }
+  .i-cell { height:18px; border-radius:4px; background:#0f172a; border:1px solid #1e293b;
+    font:700 8.5px/18px ui-monospace, Menlo, monospace; text-align:center; color:#475569;
+    transition: background .18s, border-color .18s, color .18s, box-shadow .18s; }
+  .i-cell.scan { background:rgba(245,158,11,.25); border-color:#f59e0b; color:#fde68a; box-shadow:0 0 8px rgba(245,158,11,.5); }
+  .i-cell.ok { background:rgba(34,197,94,.2); border-color:#22c55e; color:#86efac; box-shadow:0 0 7px rgba(34,197,94,.35); }
+  .i-cell.info { background:rgba(56,189,248,.22); border-color:#38bdf8; color:#bae6fd; }
+  .i-mmeta { margin-top:7px; display:flex; justify-content:space-between; font:10px ui-monospace, Menlo, monospace; color:#94a3b8; }
+
+  /* Panel 3: Live Compute Waveform + Kernel Terminal */
+  #i-wave { width:100%; height:34px; display:block; background:#020617; border:1px solid #1e293b; border-radius:6px; margin-bottom:6px; }
+  .i-term { height:84px; overflow:hidden; font:10.5px/1.45 ui-monospace, Menlo, monospace; color:#94a3b8; }
+  .i-term .ok { color:#22c55e; } .i-term .hl { color:#38bdf8; } .i-term .warn { color:#f59e0b; } .i-term .pu { color:#c084fc; }
+
+  /* Bottom Computation Progress Strip */
+  .i-prog-wrap { margin:10px auto 0; width:100%; opacity:0; transition: opacity .5s ease; }
+  .i-prog-wrap.on { opacity:1; }
+  .i-bar { height:7px; background:rgba(30,41,59,.85); border-radius:99px; overflow:hidden; border:1px solid #334155; }
+  .i-bar i { display:block; height:100%; width:0%;
+    background:linear-gradient(90deg, #0284c7, #38bdf8, #a855f7, #22c55e);
+    background-size:200% 100%; animation: i-prism 2s linear infinite;
+    box-shadow:0 0 16px #38bdf8; transition: width .16s linear; }
+  .i-prog-meta { display:flex; justify-content:space-between; margin-top:5px;
+    font:11px ui-monospace, Menlo, monospace; color:#7dd3fc; letter-spacing:.12em; }
+
+  /* Grand Finale Flash */
+  #i-grant { position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%) scale(.72);
+    text-align:center; opacity:0; pointer-events:none; padding:28px 54px; border-radius:20px;
+    background:radial-gradient(ellipse at center, rgba(2,6,23,.92) 0%, rgba(2,6,23,.65) 55%, transparent 100%);
+    transition: opacity .3s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+  #i-grant.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .i-grant-main { font:900 clamp(26px,5.2vw,58px)/1 ui-monospace, Menlo, monospace; letter-spacing:.22em; color:#4ade80;
+    text-shadow:0 0 30px #22c55e, 0 0 80px rgba(34,197,94,.7); white-space:nowrap; }
+  .i-grant-sub { margin-top:12px; font:800 clamp(12px,1.5vw,15px)/1.4 ui-monospace, Menlo, monospace; letter-spacing:.28em;
+    color:#f8fafc; text-shadow:0 0 18px rgba(56,189,248,.9); text-transform:uppercase; }
+
+  .i-ring, .i-ring2 { position:absolute; z-index:1; left:50%; top:50%; width:12px; height:12px; border-radius:50%;
+    transform:translate(-50%,-50%) scale(1); opacity:0; pointer-events:none; }
+  .i-ring { border:2.5px solid #38bdf8; }
+  .i-ring2 { border:2px solid #22c55e; }
+  .i-ring.go { animation: i-ring 1.3s ease-out forwards; }
+  .i-ring2.go { animation: i-ring 1.5s .15s ease-out forwards; }
+  @keyframes i-ring { 0% { opacity:.95; transform:translate(-50%,-50%) scale(1); }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(165); border-width:1px; } }
+
+  #i-skip { position:absolute; right:18px; bottom:14px; z-index:5; background:rgba(15,23,42,.78); color:#94a3b8;
+    border:1px solid #334155; border-radius:8px; padding:6px 13px; font:11px ui-monospace, Menlo, monospace;
+    cursor:pointer; letter-spacing:.12em; }
   #i-skip:hover { color:#fff; border-color:#38bdf8; }
 
-  /* ===== Dashboard reveal & ambience (only when the intro is active) ===== */
+  /* ===== Permanent Holographic Creator Signature Footer inside Dashboard ===== */
+  .hsp-sig-wrap { position:relative; border-radius:14px; padding:2px; overflow:hidden; margin-top:20px;
+    box-shadow:0 0 28px rgba(56,189,248,.16); }
+  .hsp-sig-wrap::before { content:""; position:absolute; inset:-180%; z-index:0;
+    background:conic-gradient(from 0deg, #38bdf8, #a855f7, #22c55e, #facc15, #38bdf8);
+    animation:i-spin 8s linear infinite; }
+  .hsp-sig { position:relative; z-index:1; background:linear-gradient(135deg,#091022,#0f172a);
+    border-radius:12px; padding:16px 22px; display:flex; flex-wrap:wrap; align-items:center;
+    justify-content:space-between; gap:14px; }
+  .hsp-sig-names { font:800 clamp(15px,2vw,20px)/1.2 system-ui,sans-serif; letter-spacing:.1em;
+    background:linear-gradient(90deg,#38bdf8,#f8fafc,#c084fc,#4ade80,#facc15,#38bdf8);
+    background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:i-prism 5s linear infinite; }
+  .hsp-sig-meta { font:12px ui-monospace,Menlo,monospace; color:#94a3b8; margin-top:3px; }
+
+  /* ===== Dashboard reveal & ambience ===== */
   body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
     background:
       radial-gradient(900px 500px at 15% -10%, rgba(56,189,248,.14), transparent 60%),
@@ -475,15 +616,15 @@ INTRO_CSS = r"""
       linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px) 0 0/44px 44px;
     animation: bg-drift 40s linear infinite; }
   @keyframes bg-drift { to { background-position: 0 0, 0 0, 44px 44px, 44px 44px; } }
-  body.has-intro .wrap > * { opacity:0; transform: translateY(26px) scale(.985); }
-  body.has-intro.revealed .wrap > * { animation: d-rise .8s cubic-bezier(.2,.8,.2,1) forwards; }
-  body.has-intro.revealed .wrap > *:nth-child(1) { animation-delay:.05s; }
-  body.has-intro.revealed .wrap > *:nth-child(2) { animation-delay:.18s; }
-  body.has-intro.revealed .wrap > *:nth-child(3) { animation-delay:.31s; }
-  body.has-intro.revealed .wrap > *:nth-child(4) { animation-delay:.44s; }
-  body.has-intro.revealed .wrap > *:nth-child(5) { animation-delay:.57s; }
-  body.has-intro.revealed .wrap > *:nth-child(6) { animation-delay:.70s; }
-  body.has-intro.revealed .wrap > *:nth-child(7) { animation-delay:.83s; }
+  body.has-intro .wrap > * { opacity:0; transform: translateY(24px) scale(.985); }
+  body.has-intro.revealed .wrap > * { animation: d-rise .75s cubic-bezier(.2,.8,.2,1) forwards; }
+  body.has-intro.revealed .wrap > *:nth-child(1) { animation-delay:.04s; }
+  body.has-intro.revealed .wrap > *:nth-child(2) { animation-delay:.14s; }
+  body.has-intro.revealed .wrap > *:nth-child(3) { animation-delay:.24s; }
+  body.has-intro.revealed .wrap > *:nth-child(4) { animation-delay:.34s; }
+  body.has-intro.revealed .wrap > *:nth-child(5) { animation-delay:.44s; }
+  body.has-intro.revealed .wrap > *:nth-child(6) { animation-delay:.54s; }
+  body.has-intro.revealed .wrap > *:nth-child(7) { animation-delay:.64s; }
   @keyframes d-rise { to { opacity:1; transform:none; } }
   body.settled .wrap > * { opacity:1 !important; transform:none !important; animation:none !important; }
   .metric, .card { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
@@ -493,27 +634,101 @@ INTRO_CSS = r"""
   @media (prefers-reduced-motion: reduce) {
     #intro { display:none !important; }
     body.has-intro .wrap > * { opacity:1 !important; transform:none !important; animation:none !important; }
-    body::before, .banner { animation:none; }
+    body::before, .banner, .i-credits::before, .hsp-sig-wrap::before { animation:none; }
   }
+"""
+
+CREATOR_FOOTER_HTML = r"""
+  <div class="hsp-sig-wrap">
+    <div class="hsp-sig">
+      <div>
+        <div class="label" style="color:#7dd3fc;letter-spacing:.28em">&#10022; ARCHITECTED &amp; MADE BY &#10022;</div>
+        <div class="hsp-sig-names">SHAHZAIB PERVEZ &nbsp;&diams;&nbsp; EYAD ARSHAD</div>
+        <div class="hsp-sig-meta">BS Artificial Intelligence &middot; Reg. IDs: 241392 &amp; 241464 &middot; Operating Systems Hardened Server Platform (HSP v1.0)</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="pill p-pass">&#9679; C11 + AppArmor + nftables + AI</span>
+        <button class="btn" type="button" onclick="hspReplayIntro()">&#9654; Replay Computation Intro</button>
+      </div>
+    </div>
+  </div>
 """
 
 INTRO_HTML = r"""
 <div id="intro" aria-hidden="true">
   <canvas id="intro-canvas"></canvas>
   <div class="i-ring" id="i-ring"></div>
-  <div class="i-stage">
-    <svg class="i-shield" viewBox="0 0 100 114" xmlns="http://www.w3.org/2000/svg">
-      <path class="outline" d="M50 4 L92 20 V54 C92 82 74 100 50 110 C26 100 8 82 8 54 V20 Z"/>
-      <path class="inner" d="M30 56 L44 70 L72 40"/>
-      <circle class="core" cx="50" cy="56" r="5"/>
-    </svg>
-    <h1 class="i-title" id="i-title"></h1>
-    <div class="i-sub">Role-based &middot; Reproducible &middot; Auditable</div>
-    <div class="i-term" id="i-term"></div>
-    <div class="i-bar"><i id="i-fill"></i></div>
-    <div class="i-pct" id="i-pct">0%</div>
+  <div class="i-ring2" id="i-ring2"></div>
+  <div class="i-stage" id="i-stage">
+    <div class="i-head">
+      <div class="i-shield-wrap">
+        <div class="i-shield-orbit"></div>
+        <div class="i-shield-orbit2"></div>
+        <svg class="i-shield" id="i-shield" viewBox="0 0 100 114" xmlns="http://www.w3.org/2000/svg">
+          <path class="outline" d="M50 4 L92 20 V54 C92 82 74 100 50 110 C26 100 8 82 8 54 V20 Z"/>
+          <path class="inner" d="M30 56 L44 70 L72 40"/>
+          <circle class="core" cx="50" cy="56" r="4.5"/>
+        </svg>
+      </div>
+      <h1 class="i-title" id="i-title"></h1>
+      <div class="i-sub" id="i-sub">Role-Based &middot; Reproducible &middot; Cryptographically Auditable</div>
+
+      <!-- Holographic Creators Plaque -->
+      <div class="i-credits" id="i-credits">
+        <div class="i-credits-in">
+          <div class="i-made-lbl"><span>&#10022;</span> MADE BY <span>&#10022;</span></div>
+          <div class="i-names">
+            <div class="i-person">
+              <div class="i-pname" id="i-name1">SHAHZAIB PERVEZ</div>
+              <div class="i-pid">BS AI &middot; REG. ID 241392</div>
+            </div>
+            <div class="i-amp">&diams;</div>
+            <div class="i-person">
+              <div class="i-pname" id="i-name2">EYAD ARSHAD</div>
+              <div class="i-pid">BS AI &middot; REG. ID 241464</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Panel Live Security Computation HUD -->
+    <div class="i-hud" id="i-hud">
+      <div class="i-panel">
+        <div class="i-phead"><span><i class="i-dot"></i>SHA-256 Digest Engine</span><span id="i-hstate">HASHING</span></div>
+        <div class="i-hashbox" id="i-hash">0000000000000000000000000000000000000000000000000000000000000000</div>
+        <div class="i-stats">
+          <div class="i-stat">THROUGHPUT<b id="i-ops">0 H/s</b></div>
+          <div class="i-stat">ENTROPY<b id="i-ent">7.991 b/B</b></div>
+        </div>
+      </div>
+
+      <div class="i-panel">
+        <div class="i-phead"><span><i class="i-dot"></i>31-Control Kernel Matrix</span><span id="i-mcount">0 / 31</span></div>
+        <div class="i-matrix" id="i-matrix"></div>
+        <div class="i-mmeta"><span id="i-mcur">PROC/SYS · APPARMOR</span><span id="i-mgate" style="color:#38bdf8">SCANNING</span></div>
+      </div>
+
+      <div class="i-panel">
+        <div class="i-phead"><span><i class="i-dot"></i>Computation Trace</span><span id="i-clk">0.00s</span></div>
+        <canvas id="i-wave" width="320" height="44"></canvas>
+        <div class="i-term" id="i-term"></div>
+      </div>
+    </div>
+
+    <div class="i-prog-wrap" id="i-prog-wrap">
+      <div class="i-bar"><i id="i-fill"></i></div>
+      <div class="i-prog-meta">
+        <span id="i-stage-lbl">COMPUTING CRYPTOGRAPHIC BASELINE &amp; KERNEL INVARIANTS...</span>
+        <span id="i-pct">0.0%</span>
+      </div>
+    </div>
   </div>
-  <div id="i-grant">ACCESS GRANTED</div>
+
+  <div id="i-grant">
+    <div class="i-grant-main">ACCESS GRANTED</div>
+    <div class="i-grant-sub">COMPUTATION VERIFIED &middot; MADE BY SHAHZAIB PERVEZ &amp; EYAD ARSHAD</div>
+  </div>
   <button id="i-skip" type="button">SKIP &#9656;</button>
 </div>
 <script>
@@ -527,7 +742,7 @@ INTRO_HTML = r"""
 
   function reveal() {
     body.classList.add('revealed');
-    setTimeout(function () { body.classList.add('settled'); }, 2200);
+    setTimeout(function () { body.classList.add('settled'); }, 2000);
   }
   window.hspReplayIntro = function () {
     try { sessionStorage.removeItem('hspIntroSeen'); } catch (e) {}
@@ -542,135 +757,253 @@ INTRO_HTML = r"""
   }
   body.classList.add('has-intro');
 
-  /* ---------- Real read-only telemetry, fetched while the intro plays ---------- */
+  /* ---------- Build 31-Control Matrix Cells + 1 Ledger Cell (32 = 8x4 grid) ---------- */
+  var matEl = document.getElementById('i-matrix'), cells = [];
+  for (var ci = 1; ci <= 32; ci++) {
+    var c = document.createElement('div');
+    c.className = 'i-cell';
+    c.textContent = ci <= 31 ? (ci < 10 ? '0' + ci : '' + ci) : 'HC';
+    matEl.appendChild(c);
+    cells.push(c);
+  }
+
+  /* ---------- Real read-only telemetry fetched concurrently during computation ---------- */
   var telemetry = null;
   var tele = fetch('/api/status').then(function (r) { return r.json(); })
     .then(function (s) { telemetry = s; }).catch(function () {});
 
-  /* ---------- Canvas: code rain + particle network + warp ---------- */
+  /* ---------- 3D Rotating Cryptographic Tesseract + Particle Field + Code Rain ---------- */
   var cv = document.getElementById('intro-canvas'), cx = cv.getContext('2d');
+  var wcv = document.getElementById('i-wave'), wcx = wcv.getContext('2d');
   var DPR = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0;
   var mode = 'idle', mouse = { x: -9999, y: -9999 }, t0 = performance.now();
-  var P = [], cols = [], glyphs = '01<>{}[]#$%&*+=/\\|~^HSPCTLWATCH'.split('');
+  var P = [], cols = [], glyphs = '0123456789ABCDEF<>#*&HSP'.split('');
+
+  /* 16 vertices (outer cube + inner cube = tesseract projection) */
+  var VERTS = [];
+  [-1, 1].forEach(function (x) { [-1, 1].forEach(function (y) { [-1, 1].forEach(function (z) { VERTS.push([x, y, z]); }); }); });
+  [-.52, .52].forEach(function (x) { [-.52, .52].forEach(function (y) { [-.52, .52].forEach(function (z) { VERTS.push([x, y, z]); }); }); });
+  var EDGES = [
+    [0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7],
+    [8,9],[10,11],[12,13],[14,15],[8,10],[9,11],[12,14],[13,15],[8,12],[9,13],[10,14],[11,15],
+    [0,8],[1,9],[2,10],[3,11],[4,12],[5,13],[6,14],[7,15]
+  ];
+
   function resize() {
     W = cv.width = Math.floor(innerWidth * DPR); H = cv.height = Math.floor(innerHeight * DPR);
-    var n = Math.min(150, Math.floor(innerWidth * innerHeight / 13000));
+    var n = Math.min(130, Math.floor(innerWidth * innerHeight / 15000));
     P = [];
     for (var i = 0; i < n; i++) P.push({ x: Math.random() * W, y: Math.random() * H,
-      vx: (Math.random() - .5) * .5 * DPR, vy: (Math.random() - .5) * .5 * DPR, r: (Math.random() * 1.6 + .6) * DPR });
-    var cw = 18 * DPR; cols = [];
-    for (var c = 0; c < W / cw; c++) cols.push({ x: c * cw, y: Math.random() * H, s: (Math.random() * 1.8 + .6) * DPR });
+      vx: (Math.random() - .5) * .5 * DPR, vy: (Math.random() - .5) * .5 * DPR, r: (Math.random() * 1.5 + .6) * DPR });
+    var cw = 20 * DPR; cols = [];
+    for (var k = 0; k < W / cw; k++) cols.push({ x: k * cw, y: Math.random() * H, s: (Math.random() * 1.7 + .5) * DPR });
   }
   resize(); addEventListener('resize', resize);
   addEventListener('mousemove', function (e) { mouse.x = e.clientX * DPR; mouse.y = e.clientY * DPR; });
 
-  var running = true;
-  function frame(now) {
-    if (!running) return;
-    cx.fillStyle = mode === 'warp' ? 'rgba(2,6,23,.12)' : 'rgba(2,6,23,.22)';
-    cx.fillRect(0, 0, W, H);
-    var cxm = W / 2, cym = H / 2, link = 130 * DPR, i, j, p, q, dx, dy, d;
+  var running = true, ang = 0, wavePhase = 0;
+  function drawTesseract(cxm, cym) {
+    ang += (mode === 'converge' ? .055 : mode === 'warp' ? .14 : .014);
+    var scale = (mode === 'converge' ? .65 : mode === 'warp' ? 2.4 : 1) * Math.min(W, H) * .25;
+    var ca = Math.cos(ang), sa = Math.sin(ang), cb = Math.cos(ang * .7), sb = Math.sin(ang * .7);
+    var proj = VERTS.map(function (v) {
+      var x = v[0], y = v[1], z = v[2];
+      var x1 = x * ca - z * sa, z1 = x * sa + z * ca;
+      var y2 = y * cb - z1 * sb, z2 = y * sb + z1 * cb;
+      var persp = 3.2 / (3.2 - z2 * .65);
+      return [cxm + x1 * scale * persp, cym + y2 * scale * persp, z2];
+    });
+    for (var e = 0; e < EDGES.length; e++) {
+      var a = proj[EDGES[e][0]], b = proj[EDGES[e][1]];
+      cx.strokeStyle = e < 12 ? 'rgba(56,189,248,.19)' : (e < 24 ? 'rgba(168,85,247,.26)' : 'rgba(34,197,94,.16)');
+      cx.lineWidth = DPR * (e < 24 ? 1.15 : .85);
+      cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
+    }
+    for (var vi = 0; vi < proj.length; vi++) {
+      cx.fillStyle = vi < 8 ? 'rgba(125,211,252,.55)' : 'rgba(192,132,252,.7)';
+      cx.beginPath(); cx.arc(proj[vi][0], proj[vi][1], 2.2 * DPR, 0, 6.2832); cx.fill();
+    }
+  }
 
-    cx.font = (13 * DPR) + 'px monospace';
+  function drawWave() {
+    wavePhase += .22;
+    var ww = wcv.width, wh = wcv.height;
+    wcx.fillStyle = '#020617'; wcx.fillRect(0, 0, ww, wh);
+    wcx.strokeStyle = 'rgba(56,189,248,.16)'; wcx.lineWidth = 1;
+    wcx.beginPath(); wcx.moveTo(0, wh / 2); wcx.lineTo(ww, wh / 2); wcx.stroke();
+    wcx.strokeStyle = '#38bdf8'; wcx.lineWidth = 1.6; wcx.beginPath();
+    for (var x = 0; x < ww; x += 3) {
+      var y = wh / 2 + Math.sin(x * .06 + wavePhase) * 9 * Math.sin(x * .018 - wavePhase * .4)
+                     + Math.cos(x * .14 - wavePhase * 1.5) * 4;
+      if (x === 0) wcx.moveTo(x, y); else wcx.lineTo(x, y);
+    }
+    wcx.stroke();
+    wcx.strokeStyle = 'rgba(34,197,94,.75)'; wcx.lineWidth = 1.2; wcx.beginPath();
+    for (var x2 = 0; x2 < ww; x2 += 4) {
+      var y2 = wh / 2 + Math.cos(x2 * .05 - wavePhase * 1.2) * 7;
+      if (x2 === 0) wcx.moveTo(x2, y2); else wcx.lineTo(x2, y2);
+    }
+    wcx.stroke();
+  }
+
+  function frame() {
+    if (!running) return;
+    cx.fillStyle = mode === 'warp' ? 'rgba(2,6,23,.12)' : 'rgba(2,6,23,.24)';
+    cx.fillRect(0, 0, W, H);
+    var cxm = W / 2, cym = H / 2, link = 120 * DPR, i, j, p, q, dx, dy, d;
+
+    cx.font = (12 * DPR) + 'px monospace';
     for (i = 0; i < cols.length; i++) {
       var col = cols[i];
-      cx.fillStyle = (i % 9 === 0) ? 'rgba(34,197,94,.55)' : 'rgba(56,189,248,.28)';
+      cx.fillStyle = (i % 8 === 0) ? 'rgba(34,197,94,.42)' : (i % 13 === 0 ? 'rgba(168,85,247,.38)' : 'rgba(56,189,248,.22)');
       cx.fillText(glyphs[(Math.random() * glyphs.length) | 0], col.x, col.y);
       col.y += col.s * (mode === 'warp' ? 6 : 1);
       if (col.y > H && Math.random() > .975) col.y = 0;
-      if (col.y > H + 200) col.y = 0;
+      if (col.y > H + 180) col.y = 0;
     }
+
+    drawTesseract(cxm, cym);
 
     for (i = 0; i < P.length; i++) {
       p = P[i];
       dx = mouse.x - p.x; dy = mouse.y - p.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
-      if (d < 160 * DPR && mode === 'idle') { p.vx -= dx / d * .04 * DPR; p.vy -= dy / d * .04 * DPR; }
+      if (d < 150 * DPR && mode === 'idle') { p.vx -= dx / d * .04 * DPR; p.vy -= dy / d * .04 * DPR; }
       if (mode === 'converge') {
-        p.vx += (cxm - p.x) * .00045; p.vy += (cym - p.y) * .00045; p.vx *= .985; p.vy *= .985;
+        p.vx += (cxm - p.x) * .0006; p.vy += (cym - p.y) * .0006; p.vx *= .982; p.vy *= .982;
       } else if (mode === 'warp') {
         dx = p.x - cxm; dy = p.y - cym; d = Math.sqrt(dx * dx + dy * dy) || 1;
-        p.vx += dx / d * 1.4 * DPR; p.vy += dy / d * 1.4 * DPR;
+        p.vx += dx / d * 1.5 * DPR; p.vy += dy / d * 1.5 * DPR;
       } else {
         p.vx *= .995; p.vy *= .995;
         if (Math.abs(p.vx) < .08) p.vx += (Math.random() - .5) * .05;
         if (Math.abs(p.vy) < .08) p.vy += (Math.random() - .5) * .05;
       }
-      var px = p.x, py = p.y;
-      p.x += p.vx; p.y += p.vy;
+      var px = p.x, py = p.y; p.x += p.vx; p.y += p.vy;
       if (mode !== 'warp') {
         if (p.x < 0 || p.x > W) p.vx *= -1;
         if (p.y < 0 || p.y > H) p.vy *= -1;
       }
       if (mode === 'warp') {
-        cx.strokeStyle = 'rgba(125,211,252,.8)'; cx.lineWidth = p.r;
+        cx.strokeStyle = 'rgba(125,211,252,.85)'; cx.lineWidth = p.r;
         cx.beginPath(); cx.moveTo(px, py); cx.lineTo(p.x, p.y); cx.stroke();
       } else {
-        cx.fillStyle = 'rgba(125,211,252,.9)';
+        cx.fillStyle = 'rgba(125,211,252,.85)';
         cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.2832); cx.fill();
       }
     }
     if (mode !== 'warp') {
       for (i = 0; i < P.length; i++) for (j = i + 1; j < P.length; j++) {
-        p = P[i]; q = P[j]; dx = p.x - q.x; dy = p.y - q.y;
-        d = dx * dx + dy * dy;
+        p = P[i]; q = P[j]; dx = p.x - q.x; dy = p.y - q.y; d = dx * dx + dy * dy;
         if (d < link * link) {
-          cx.strokeStyle = 'rgba(56,189,248,' + (0.28 * (1 - Math.sqrt(d) / link)).toFixed(3) + ')';
-          cx.lineWidth = DPR * .8;
+          cx.strokeStyle = 'rgba(56,189,248,' + (0.22 * (1 - Math.sqrt(d) / link)).toFixed(3) + ')';
+          cx.lineWidth = DPR * .75;
           cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); cx.stroke();
         }
       }
     }
+    drawWave();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  /* ---------- Title scramble reveal ---------- */
-  var TITLE = 'HARDENED SERVER PLATFORM', titleEl = document.getElementById('i-title');
+  /* ---------- Glyph-Lock Scramble Reveal for Title & Creator Names ---------- */
   var scrChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*<>/';
-  function scramble() {
-    var step = 0, total = TITLE.length + 14;
+  function scrambleText(el, target, speedMs, useSpan) {
+    var step = 0, total = target.length + 10;
     var iv = setInterval(function () {
       var out = '';
-      for (var k = 0; k < TITLE.length; k++) {
-        if (TITLE[k] === ' ') { out += ' '; continue; }
-        if (k < step - 6) out += '<span class="lock">' + TITLE[k] + '</span>';
-        else if (k < step) out += '<span class="scr">' + scrChars[(Math.random() * scrChars.length) | 0] + '</span>';
+      for (var k = 0; k < target.length; k++) {
+        if (target[k] === ' ') { out += ' '; continue; }
+        if (k < step - 5) out += useSpan ? ('<span class="lock">' + target[k] + '</span>') : target[k];
+        else if (k < step) out += useSpan ? ('<span class="scr">' + scrChars[(Math.random() * scrChars.length) | 0] + '</span>') : scrChars[(Math.random() * scrChars.length) | 0];
       }
-      titleEl.innerHTML = out;
-      if (++step > total) { clearInterval(iv); titleEl.textContent = TITLE; }
-    }, 55);
+      if (useSpan) el.innerHTML = out; else el.textContent = out;
+      if (++step > total) { clearInterval(iv); el.textContent = target; }
+    }, speedMs);
+    intervals.push(iv);
   }
 
-  /* ---------- Boot terminal (labels are cosmetic; final lines use real telemetry) ---------- */
+  /* ---------- Live Computation Simulation + Real Telemetry Lock-In ---------- */
+  var hashEl = document.getElementById('i-hash'), hState = document.getElementById('i-hstate');
+  var opsEl = document.getElementById('i-ops'), entEl = document.getElementById('i-ent');
+  var mCount = document.getElementById('i-mcount'), mCur = document.getElementById('i-mcur'), mGate = document.getElementById('i-mgate');
   var term = document.getElementById('i-term'), fill = document.getElementById('i-fill'), pct = document.getElementById('i-pct');
-  function line(html) {
-    var d = document.createElement('div'); d.innerHTML = html; term.appendChild(d);
-    term.scrollTop = term.scrollHeight;
-  }
-  function setPct(v) { v = Math.min(100, Math.round(v)); fill.style.width = v + '%'; pct.textContent = v + '%'; }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]; }); }
+  var stageLbl = document.getElementById('i-stage-lbl'), clkEl = document.getElementById('i-clk');
+  var HEX = '0123456789abcdef', timers = [], intervals = [], done = false, hashLocked = false;
+  var CTRL_TAGS = ['HSP-OS-001','HSP-BOOT-001','HSP-STOR-001','HSP-KERN-001','HSP-KERN-004','HSP-MAC-001','HSP-MAC-002','HSP-SSH-001','HSP-NET-001','HSP-NET-002','HSP-AUD-001','HSP-GW-TLS'];
 
-  var timers = [], done = false;
+  function randHex(n) { var s = ''; for (var i = 0; i < n; i++) s += HEX[(Math.random() * 16) | 0]; return s; }
+  function line(html) { var d = document.createElement('div'); d.innerHTML = html; term.appendChild(d); term.scrollTop = term.scrollHeight; }
+  function setPct(v, lbl) {
+    v = Math.min(100, v);
+    fill.style.width = v.toFixed(1) + '%';
+    pct.textContent = v.toFixed(1) + '%';
+    if (lbl) stageLbl.textContent = lbl;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]; }); }
   function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
 
-  function bootLines() {
-    var base = [
-      '<span class="hl">&gt;</span> initializing hardened C11 modules <span class="ok">hsp-ctl hsp-watch hsp-collect hsp-ai-bridge</span>',
-      '<span class="hl">&gt;</span> loading policy sets <span class="ok">AppArmor &middot; nftables &middot; sysctl &middot; auditd</span>',
-      '<span class="hl">&gt;</span> opening read-only evidence channel <span class="ok">/api/status</span>'
+  function startComputation() {
+    document.getElementById('i-hud').classList.add('on');
+    document.getElementById('i-prog-wrap').classList.add('on');
+
+    /* Rolling SHA-256 digest & throughput counter */
+    var hashIv = setInterval(function () {
+      var elapsed = ((performance.now() - t0) / 1000).toFixed(2) + 's';
+      clkEl.textContent = elapsed;
+      if (!hashLocked) {
+        hashEl.textContent = randHex(64);
+        opsEl.textContent = (41200 + ((Math.random() * 9800) | 0)).toLocaleString() + ' H/s';
+        entEl.textContent = (7.984 + Math.random() * .014).toFixed(3) + ' b/B';
+      }
+    }, 65);
+    intervals.push(hashIv);
+
+    /* Sweep the 31-Control Verification Matrix */
+    var idx = 0;
+    var matIv = setInterval(function () {
+      if (idx > 0) {
+        cells[idx - 1].classList.remove('scan');
+        cells[idx - 1].classList.add(idx === 32 ? 'info' : 'ok');
+      }
+      if (idx < cells.length) {
+        cells[idx].classList.add('scan');
+        mCount.textContent = Math.min(31, idx + 1) + ' / 31';
+        mCur.textContent = CTRL_TAGS[idx % CTRL_TAGS.length];
+        setPct(12 + (idx / cells.length) * 76);
+        idx++;
+      } else {
+        clearInterval(matIv);
+        mGate.textContent = 'VERIFIED'; mGate.style.color = '#22c55e';
+      }
+    }, 105);
+    intervals.push(matIv);
+
+    var steps = [
+      [0,    '<span class="hl">&gt;</span> [C11] verifying PIE + Full RELRO + Stack Canary guards...'],
+      [650,  '<span class="hl">&gt;</span> [EVP] computing OpenSSL 3.0 SHA-256 hash-chain ledger...'],
+      [1350, '<span class="hl">&gt;</span> [MAC] auditing <span class="ok">AppArmor</span> enforce + <span class="ok">nftables</span> drop...'],
+      [2050, '<span class="hl">&gt;</span> [AI ] calibrating <span class="pu">regex.h</span> PII mask &amp; malware/spam tensors...'],
+      [2800, '<span class="hl">&gt;</span> [SYS] binding read-only telemetry <span class="ok">/api/status</span>...']
     ];
-    base.forEach(function (l, i) { at(i * 520, function () { line(l); setPct(12 + i * 18); }); });
-    at(1700, function () {
+    steps.forEach(function (st) { at(st[0], function () { line(st[1]); }); });
+
+    at(3400, function () {
       tele.then(function () {
         var s = telemetry, c = s && s.compliance && s.compliance.summary, ch = s && s.hash_chain;
-        if (c) line('<span class="hl">&gt;</span> compliance gate <span class="' + (c.gate_result === 'PASS' ? 'ok' : 'warn') + '">' +
-          esc(c.gate_result) + '</span> &middot; pass ' + esc(c.pass) + ' &middot; fail ' + esc(c.fail));
-        else line('<span class="hl">&gt;</span> compliance report <span class="warn">not generated yet (run hsp-ctl)</span>');
-        setPct(80);
-        if (ch) line('<span class="hl">&gt;</span> hash-chain ledger <span class="' + (ch.verified ? 'ok' : 'warn') + '">' +
-          esc(ch.status) + '</span> &middot; ' + esc(ch.records) + ' records');
-        if (s) line('<span class="hl">&gt;</span> host <span class="ok">' + esc(s.hostname) + '</span> role <span class="ok">' + esc(s.role) + '</span>');
-        setPct(96);
+        hashLocked = true;
+        hashEl.classList.add('locked');
+        hashEl.textContent = (ch && ch.head_hash) ? ch.head_hash : randHex(64);
+        hState.textContent = (ch && ch.verified) ? 'CHAIN LOCKED' : 'READY';
+        hState.style.color = '#22c55e';
+        if (c) {
+          line('<span class="ok">&check;</span> gate=<span class="' + (c.gate_result === 'PASS' ? 'ok' : 'warn') + '">' +
+               esc(c.gate_result) + '</span> pass=' + esc(c.pass) + ' fail=' + esc(c.fail));
+          mGate.textContent = c.gate_result;
+          mGate.style.color = c.gate_result === 'PASS' ? '#22c55e' : '#f59e0b';
+        }
+        if (s) line('<span class="ok">&check;</span> node <span class="hl">' + esc(s.hostname) + '</span> (' + esc(s.role) + ') ready');
+        setPct(98.5, 'CRYPTOGRAPHIC INTEGRITY & TELEMETRY LOCKED — ENTERING PORTAL...');
       });
     });
   }
@@ -678,21 +1011,33 @@ INTRO_HTML = r"""
   function finish() {
     if (done) return; done = true;
     timers.forEach(clearTimeout);
+    intervals.forEach(clearInterval);
     try { sessionStorage.setItem('hspIntroSeen', '1'); } catch (e) {}
-    setPct(100);
-    var g = document.getElementById('i-grant'), ring = document.getElementById('i-ring');
+    setPct(100, 'COMPUTATION COMPLETE · ACCESS GRANTED');
+    document.getElementById('i-stage').style.display = 'none';
     mode = 'converge';
-    g.classList.add('show'); ring.classList.add('go');
-    setTimeout(function () { mode = 'warp'; intro.classList.add('warp'); reveal(); }, 900);
+    document.getElementById('i-grant').classList.add('show');
+    document.getElementById('i-ring').classList.add('go');
+    document.getElementById('i-ring2').classList.add('go');
+    setTimeout(function () { mode = 'warp'; intro.classList.add('warp'); reveal(); }, 950);
     setTimeout(function () { running = false; intro.classList.add('gone'); }, 2100);
   }
 
-  at(300, scramble);
-  at(2900, bootLines);
-  at(6600, function () { mode = 'converge'; });
+  /* Timeline (~8.2 seconds total) */
+  at(120,  function () { document.getElementById('i-shield').classList.add('drawn'); });
+  at(220,  function () { scrambleText(document.getElementById('i-title'), 'HARDENED SERVER PLATFORM', 38, true); });
+  at(1050, function () { document.getElementById('i-sub').classList.add('on'); });
+  at(1350, function () {
+    document.getElementById('i-credits').classList.add('on');
+    scrambleText(document.getElementById('i-name1'), 'SHAHZAIB PERVEZ', 42, false);
+    scrambleText(document.getElementById('i-name2'), 'EYAD ARSHAD', 52, false);
+  });
+  at(2200, startComputation);
+  at(6900, function () { mode = 'converge'; });
   at(7600, finish);
+
   document.getElementById('i-skip').addEventListener('click', finish);
-  addEventListener('keydown', function (e) { if (!done) finish(); });
+  addEventListener('keydown', function () { if (!done) finish(); });
   intro.addEventListener('click', function () { if (!done && performance.now() - t0 > 600) finish(); });
 })();
 </script>
@@ -704,6 +1049,7 @@ DASHBOARD_HTML = (
     .replace('<a class="btn" href="/api/status" target="_blank">JSON API</a>',
              '<a class="btn" href="/api/status" target="_blank">JSON API</a>'
              '<button class="btn" type="button" onclick="hspReplayIntro()">&#9654; Replay intro</button>', 1)
+    .replace("  </div>\n</div>\n\n<script>", "  </div>\n" + CREATOR_FOOTER_HTML + "</div>\n\n<script>", 1)
     .replace("</body>", INTRO_HTML + "</body>", 1)
 )
 

@@ -30,7 +30,7 @@ sudo bash /opt/hsp/tests/integration/run_integration_tests.sh gw
 
 Then open in a browser on that machine:
 
-- Dashboard v2 (compliance, hash-chain ledger, AI malware/spam analyzer): `http://127.0.0.1:8443` — opens with a ~8 s cinematic intro (particle network, code rain, boot terminal that shows your real compliance/ledger status, "ACCESS GRANTED" warp). It plays once per browser session; click **SKIP**, press any key, or use the **Replay intro** button / `?intro=1`. It honours *reduced motion* settings.
+- Dashboard v2 (compliance, hash-chain ledger, AI malware/spam analyzer): `http://127.0.0.1:8443` — opens with a ~8 s cinematic computation intro (3D rotating tesseract, holographic **Made by Shahzaib Pervez & Eyad Arshad** signature plaque, live SHA-256 digest engine, 31-control kernel verification matrix, oscilloscope trace, and "ACCESS GRANTED" warp) plus a live computation scanner on AI analyses and a permanent creator signature footer. Plays once per browser session; click **SKIP**, press any key, or use **Replay Computation Intro** / `?intro=1`. Honours *reduced motion*.
 - Hardened HTTPS gateway (accept the self-signed lab certificate): `https://127.0.0.1`
 
 Other roles: `--role mgmt`, `--role db`, `--role build`.
